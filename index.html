@@ -233,6 +233,7 @@ main{margin-left:248px;min-height:100vh}
 .tgsec>h4{margin:0 0 10px;font-size:14.5px;color:var(--sc);display:flex;align-items:center;gap:8px}
 .tgsec>h4 i{font-style:normal;flex:none;width:22px;height:22px;border-radius:50%;background:var(--sc);color:#fff;display:grid;place-items:center;font-size:12.5px}
 .tgsec .tgsum,.tgsec .mgrid,.tgsec .tblw{margin-bottom:0}.tgsec .tgsum+.tblw{margin-top:12px!important}
+.tgsec.s4{--sc:#1E9E55}.pwast{margin:0 0 6px}.pwast.ok{color:#1E7A45;font-weight:600}.pwast.err{color:#A12B3C;font-weight:600}.pwasum{cursor:pointer;color:#1E7A45;font-weight:600;margin:4px 0}.pwarow{border-top:1px solid var(--line);padding:6px 0}.pwarow summary{cursor:pointer}.pwamsg{white-space:pre-wrap;font:inherit;font-size:13.5px;background:#E7F7EC;border-radius:10px;padding:10px 12px;margin:6px 0;line-height:1.45}.pwatx{width:100%;box-sizing:border-box;font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--line,#ccc);border-radius:10px;margin:4px 0}.pwahr{display:flex;flex-wrap:wrap;gap:6px 14px;margin:4px 0 6px}.pwahr label{display:flex;align-items:center;gap:4px;margin:0;font-weight:400}.pwgrid{grid-template-columns:repeat(auto-fill,minmax(330px,1fr))}
 .tgsec.s1{--sc:#2E7D4F}.tgsec.s2{--sc:#2F6DB5}.tgsec.s3{--sc:#B7791F}
 /* Panel Anggota: 3 bagian (Tambah anggota baru, Daftar anggota, Cetak buku) */
 .angtab{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 14px}
@@ -1260,7 +1261,7 @@ function tagPage(){
     return h+'</div>'}).join("");
   function sec(n,j,h){return '<div class="tgsec s'+n+'"><h4><i>'+n+'</i>'+j+'</h4>'+h+'</div>'}
   var empty={due:"Tidak ada tagihan jatuh tempo atau terlambat hari ini.",soon:"Tidak ada angsuran yang jatuh tempo 7 hari ke depan.",all:"Belum ada pinjaman berjalan.",done:"Belum ada pinjaman yang lunas."}[tagF];
-  return '<div class="panel"><div class="phead"><div><h3>Daftar tagihan'+(tagJn?" "+MODEL[tagJn].n:"")+(tagMk?" · "+ex(mktNama(tagMk=="-"?"":tagMk)):"")+'</h3><p>'+tgl(t)+' · dihitung otomatis dari jadwal angsuran pinjaman</p></div></div>'+sec(1,"Monitoring tagihan",sum+rekap)+sec(2,"Pilihan tagihan",flt)+sec(3,"Filter pencarian",mkf+kq+srch)+'<p class="mutp" style="margin:6px 0 0">'+L.length+' pinjaman</p>'+(cards||'<div class="empty"><b>Tidak ada data</b>'+empty+'</div>')+'</div>'}
+  return '<div class="panel"><div class="phead"><div><h3>Daftar tagihan'+(tagJn?" "+MODEL[tagJn].n:"")+(tagMk?" · "+ex(mktNama(tagMk=="-"?"":tagMk)):"")+'</h3><p>'+tgl(t)+' · dihitung otomatis dari jadwal angsuran pinjaman</p></div></div>'+sec(1,"Monitoring tagihan",sum+rekap)+sec(2,"Pilihan tagihan",flt)+sec(3,"Filter pencarian",mkf+kq+srch)+sec(4,"Pengingat WA hari ini",pwaKotak())+'<p class="mutp" style="margin:6px 0 0">'+L.length+' pinjaman</p>'+(cards||'<div class="empty"><b>Tidak ada data</b>'+empty+'</div>')+'</div>'}
 function bayarTagihan(l,v,tg,o,met){var dn=dendaB(l,tg),dp=Math.min(v,dn),pk=v-dp;
   if(v<=0){o.textContent="Isi jumlah bayar.";return false}
   if(!met){o.textContent="Pilih metode bayar: tunai atau transfer.";return false}
@@ -1284,6 +1285,7 @@ function closeLunas(l,tg,o,met){var dn=dendaB(l,tg),pb=potB(l,tg),sp=sisaP(l)-pb
   berhasil("Pinjaman lunas (close)",l.nama+" · "+l.id+" · simpanan keluar "+rp(sim)+(cls>0?" · kekurangan "+rp(cls)+" ("+met+")":lebih?" · kembalikan "+rp(lebih)+" ke anggota":""));
   nav();page();strukWA(l,PAY[PAY.length-1]);return true}
 function bindTag(){
+  pwaMuat();
   var tjn=$("#tjn");if(tjn)tjn.onchange=function(){tagJn=this.value;tagOpen="";page()};
   var tmk=$("#tmk");if(tmk)tmk.onchange=function(){tagMk=this.value;tagOpen="";page()};
   document.querySelectorAll("[data-rmk]").forEach(function(b){b.onclick=function(){tagMk=this.dataset.rmk;page()}});
@@ -1621,7 +1623,7 @@ document.addEventListener("click",function(e){var b=e.target.closest&&e.target.c
   for(var j=TX.length-1;j>=0;j--)if(TX[j].ket==ket)TX.splice(j,1);LOAN.splice(LOAN.indexOf(l),1);if(edPJ==id)edPJ="";
   saveSoon();berhasil("Realisasi dibatalkan",id+" · "+l.nama);page()});
 /* Regulasi kerja dikelompokkan (Ketua 18-12-2026): pilih dulu kelompoknya, baru tampil aturan sejenis. Semua isian tetap ada di halaman (disembunyikan) supaya simpan tidak menghapus data. */
-var RGRP="",RGN=[["gaji","Pendapatan karyawan","Rumus penghasilan atau gaji karyawan"],["pin","Regulasi pinjaman","Jasa, potongan, ketentuan pinjaman, Daftar Resort"],["tib","Ketertiban karyawan","Peraturan ketertiban karyawan"]];
+var RGRP="",RGN=[["gaji","Pendapatan karyawan","Rumus penghasilan atau gaji karyawan"],["pin","Regulasi pinjaman","Jasa, potongan, ketentuan pinjaman, Daftar Resort"],["tib","Ketertiban karyawan","Peraturan ketertiban karyawan"],["wa","Pengingat WA anggota","Jadwal dan kata-kata pengingat untuk anggota telat atau macet"]];
 function rgPilih(){return '<div class="rgpick">'+RGN.map(function(g){return '<button type="button" class="rgbtn" data-rgp="'+g[0]+'" aria-pressed="'+(RGRP==g[0])+'"><b>'+g[1]+'</b><small>'+g[2]+'</small></button>'}).join("")+'</div>'+(RGRP?"":'<p class="mutp" style="text-align:center">Pilih salah satu kelompok di atas.</p>')}
 function bindRgp(){document.querySelectorAll("[data-rgp]").forEach(function(b){b.onclick=function(){RGRP=RGRP==b.dataset.rgp?"":b.dataset.rgp;document.querySelectorAll("[data-rgp]").forEach(function(x){x.setAttribute("aria-pressed",x.dataset.rgp==RGRP)});document.querySelectorAll("[data-rgg]").forEach(function(x){x.hidden=x.dataset.rgg!=RGRP});var m=document.querySelector(".rgpick+.mutp");if(m)m.hidden=!!RGRP}})}
 function regPage(){
@@ -1713,7 +1715,7 @@ function bindReg(){
     if(er){o.className="err";o.textContent=er;return}
     var rb=rsBaca(),RS=rb.rs;if(rb.err){o.className="err";o.textContent="Daftar Resort: "+rb.err;return}
     var MX={};if($("#r_mgx_min")){MX={min:dig($("#r_mgx_min").value),max:dig($("#r_mgx_max").value),first:dig($("#r_mgx_first").value),naik:num($("#r_mgx_naik").value),dmax:num($("#r_mgx_dmax").value),tup:num($("#r_mgx_tup").value),umin:dig($("#r_mgx_umin").value),umax:dig($("#r_mgx_umax").value)};if(!(MX.min>0&&MX.max>=MX.min)){o.className="err";o.textContent="Batas pinjaman Mingguan: paling kecil harus di bawah paling besar.";return}}else MX=REG.mgx;
-    REG={m:M,gaji:REG.gaji,tk:TK,apv:REG.apv,rs:RS,mgx:MX};flash="Regulasi tersimpan.";berhasil("Regulasi berhasil disimpan",flash);page()};
+    REG={m:M,gaji:REG.gaji,tk:TK,apv:REG.apv,rs:RS,mgx:MX,pwa:REG.pwa};flash="Regulasi tersimpan.";berhasil("Regulasi berhasil disimpan",flash);page()};
 }
 function katSimpan(){var r={tier:[]},old=(REG.m&&REG.m.mg)||{};for(var x in old)if(x!="tier")r[x]=old[x];
   for(var i=0;i<4;i++){var g=function(x){var e=$("#r_mg_t"+i+"_"+x);return e?e.value.trim():""},K="Kategori "+KATN[i]+": ";
@@ -2758,7 +2760,7 @@ function page(){
   }else if(cur=="lap6"){
     h+=lapCabang();
   }else if(cur=="set2"){
-    h+=rgPilih()+'<div data-rgg="gaji"'+(RGRP=="gaji"?"":" hidden")+'>'+gajiRegHTML()+'</div><div data-rgg="pin"'+(RGRP=="pin"?"":" hidden")+'>'+regPage()+'</div><div data-rgg="tib"'+(RGRP=="tib"?"":" hidden")+'><div class="panel"><div class="empty"><b>Belum ada peraturan ketertiban karyawan</b>Kirim isi peraturannya, nanti kita tambahkan di sini.</div></div></div>';
+    h+=rgPilih()+'<div data-rgg="gaji"'+(RGRP=="gaji"?"":" hidden")+'>'+gajiRegHTML()+'</div><div data-rgg="pin"'+(RGRP=="pin"?"":" hidden")+'>'+regPage()+'</div><div data-rgg="wa"'+(RGRP=="wa"?"":" hidden")+'>'+pwaRegHTML()+'</div><div data-rgg="tib"'+(RGRP=="tib"?"":" hidden")+'><div class="panel"><div class="empty"><b>Belum ada peraturan ketertiban karyawan</b>Kirim isi peraturannya, nanti kita tambahkan di sini.</div></div></div>';
   }else if(cur=="set4"){
     h+=cabPage();
   }else if(cur=="set5"){
@@ -2766,7 +2768,7 @@ function page(){
   }else{
     h+='<div class="panel"><div class="empty"><b>Halaman ini dibuat di tahap berikutnya</b>Kirim rincian isi halaman '+esc(t)+" dan kita tambahkan bertahap.</div></div>";
   }
-  $("#view").innerHTML=h;if(cur=="pmt1"||cur=="pmt2")bindPmt();if(cur=="ang1"||cur=="ang2"){if($("#mform"))bindForm();if($("#anglist"))bindAng2();bindBuku()}if(cur=="sim1")bindSimTrans();if(cur=="pin1")bindPin();if(cur=="pin2")bindEd();if(cur=="pin3"){bindReal();bindRpf();bindPin()}if(cur=="pin4")bindEd();if(cur=="set2"){bindRgp();bindRs();bindReg();bindGajiReg();bindApv()}if(cur=="set4")bindCab();if(cur=="set5")bindLog();if(cur=="lap5")bindGaji();if(cur=="lap4"||cur=="lap7")bindHK();if(cur=="kar1")bindForm(true);if(cur=="kar2")bindHak();if(cur=="kar3")bindMut();if(cur=="tag1")bindTag();if(cur=="tag2")bindTag2();if(cur=="kel1")bindBu();if(cur=="lap1"||cur=="lap2"||cur=="lap3")bindLap();
+  $("#view").innerHTML=h;if(cur=="pmt1"||cur=="pmt2")bindPmt();if(cur=="ang1"||cur=="ang2"){if($("#mform"))bindForm();if($("#anglist"))bindAng2();bindBuku()}if(cur=="sim1")bindSimTrans();if(cur=="pin1")bindPin();if(cur=="pin2")bindEd();if(cur=="pin3"){bindReal();bindRpf();bindPin()}if(cur=="pin4")bindEd();if(cur=="set2"){bindRgp();bindRs();bindReg();bindGajiReg();bindApv();bindPwa()}if(cur=="set4")bindCab();if(cur=="set5")bindLog();if(cur=="lap5")bindGaji();if(cur=="lap4"||cur=="lap7")bindHK();if(cur=="kar1")bindForm(true);if(cur=="kar2")bindHak();if(cur=="kar3")bindMut();if(cur=="tag1")bindTag();if(cur=="tag2")bindTag2();if(cur=="kel1")bindBu();if(cur=="lap1"||cur=="lap2"||cur=="lap3")bindLap();
 }
 /* ===== Laporan perbandingan cabang (satu baris per cabang + total) ===== */
 function lapCabang(){var bl=today().slice(0,7),LC={};LOAN.forEach(function(l){LC[l.id]=l});
@@ -3351,6 +3353,112 @@ if(/[?&]v=\d+/.test(location.search)&&history.replaceState)history.replaceState(
 vappCek();setInterval(vappCek,120000);
 document.addEventListener("visibilitychange",function(){if(document.visibilityState=="visible")vappCek()});
 window.addEventListener("online",vappCek);
+/* ===== Pengingat WA otomatis untuk anggota (Ketua 18-12-2026) =====
+   Tidak ada kunjungan atau surat: anggota yang mendekati jatuh bayar, telat, atau macet diingatkan lewat WA (Fonnte).
+   Jadwal dan kata-kata diatur Ketua di Pengaturan > Regulasi kerja > Pengingat WA. Makin tinggi Kol, makin tegas dan makin sering.
+   Pengiriman: perangkat pertama yang membuka aplikasi pada hari kerja setelah jam mulai, satu kali per hari (ditandai di cfg/pwa-YYYY-MM-DD).
+   Semua pesan dikirim dalam satu permintaan ke /api/kirim-pengingat; Fonnte memberi jeda antar pesan. Pinjaman Karyawan HS (potong gaji) dan pemutihan tidak diingatkan. */
+var PWA_TX={
+1:"Assalamu'alaikum Bapak/Ibu {nama} 🙏\nMengingatkan angsuran ke-{ke} dari {jangka} {jenis} {pinjaman} sebesar *{angsuran}*, jatuh bayar *{tgl}*.\nPembayaran ke {rek}.\nKonfirmasi pembayaran: {kontak} (WA/telepon).\nTerima kasih. – KSP Hulusatria Madani",
+2:"Yth. Bapak/Ibu {nama},\nangsuran {jenis} {pinjaman} sudah lewat tanggal jatuh bayar {tgl_telat} (terlambat {telat} hari). Tagihan saat ini *{total}* termasuk denda {denda}, dan denda bertambah setiap hari.\nMohon segera dibayar ke {rek}.\nBila sudah membayar atau ada kendala, silakan konfirmasi ke {kontak} (WA/telepon).\n– KSP Hulusatria Madani",
+3:"*PERINGATAN PERTAMA*\nYth. Bapak/Ibu {nama},\n{jenis} {pinjaman} tercatat *KURANG LANCAR*: {kali} angsuran tertunggak, terlambat {telat} hari. Total tunggakan *{total}* termasuk denda {denda}.\nMohon segera diselesaikan. Untuk konfirmasi, keringanan, atau nego pelunasan, hubungi {kontak} (WA/telepon) atau datang ke kantor KSP Hulusatria Madani, {kantor}.{jaminan}\nAbaikan pesan ini bila sudah membayar.",
+4:"*PERINGATAN KEDUA*\nYth. Bapak/Ibu {nama},\nsampai hari ini {jenis} {pinjaman} belum diselesaikan dan tercatat *DIRAGUKAN*: {kali} angsuran tertunggak, terlambat {telat} hari. Total tunggakan *{total}* termasuk denda {denda}, dan denda terus bertambah setiap hari.\nKami minta Bapak/Ibu membayar tunggakan atau datang ke kantor dalam 7 hari ini untuk membicarakan penyelesaiannya. Tunggakan yang dibiarkan tercatat sebagai riwayat buruk, dan Bapak/Ibu tidak dapat mengajukan pinjaman lagi di KSP Hulusatria Madani.{jaminan}\nHubungi {kontak} (WA/telepon) atau datang ke {kantor}.",
+5:"*PERINGATAN TERAKHIR*\nYth. Bapak/Ibu {nama},\n{jenis} {pinjaman} tercatat *MACET*: {kali} angsuran tertunggak, terlambat {telat} hari. Total tunggakan *{total}* termasuk denda {denda}.\nSesuai Surat Perjanjian Kredit (SPK) yang Bapak/Ibu tandatangani, bila tidak ada penyelesaian, KSP Hulusatria Madani akan menempuh penyelesaian sesuai perjanjian, termasuk melalui barang jaminan dan jalur hukum yang berlaku.\nIni kesempatan untuk menyelesaikan secara kekeluargaan. Segera hubungi {kontak} (WA/telepon) atau datang ke kantor, {kantor}.\nAbaikan pesan ini bila sudah membayar."};
+var PWA_JUD={1:"Tahap 1 · Pengingat (Kol 1 Lancar)",2:"Tahap 2 · Teguran (Kol 2 Dalam perhatian khusus)",3:"Tahap 3 · Peringatan pertama (Kol 3 Kurang lancar)",4:"Tahap 4 · Peringatan kedua (Kol 4 Diragukan)",5:"Tahap 5 · Peringatan terakhir (Kol 5 Macet)"};
+var PWA_WR={1:"#2E7D4F",2:"#B7791F",3:"#D9661F",4:"#C0392B",5:"#7B1E2B"},PWA_MD=["mg","dm","bl","pg"];
+var PWADEF={on:false,jam:8,pre:{mg:"1,0",dm:"2,0",bl:"3,1,0",pg:"3,1,0"},k2:"1,3",hr:{2:[0],3:[0],4:[0,3],5:[0,2,4]},libur:"",kontak:"0822-3484-1989",kantor:"Desa Medayu RT 01 RW 02, Kec. Wanadadi, Kab. Banjarnegara (Senin–Sabtu, 08.00–19.00)",tx:{}};
+function pwaCfg(){var r=REG.pwa||{},o={};for(var k in PWADEF)o[k]=r[k]==null?PWADEF[k]:r[k];
+  o.pre=Object.assign({},PWADEF.pre,r.pre||{});o.hr=Object.assign({},PWADEF.hr,r.hr||{});o.tx=Object.assign({},r.tx||{});o.jam=+o.jam||8;return o}
+function pwaTeks(n){var t=pwaCfg().tx[n];return t&&String(t).trim()?String(t):PWA_TX[n]}
+function pwaNum(s){return String(s||"").split(/[^0-9]+/).filter(function(x){return x!==""}).map(Number).filter(function(x,i,a){return x<=60&&a.indexOf(x)==i})}
+function pwaTg(s,n){var d=new Date(s+"T00:00:00");d.setDate(d.getDate()+n);var p=function(x){return String(x).padStart(2,"0")};return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())}
+// Tanggal merah diketik "25-12-2026, 1-1-2027" → daftar yyyy-mm-dd.
+function pwaLiburL(){return String(pwaCfg().libur||"").split(/[\s,;]+/).map(function(x){var m=/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})$/.exec(x);return m?m[3]+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0"):""}).filter(Boolean)}
+function pwaLibur(s){return new Date(s+"T00:00:00").getDay()==0||pwaLiburL().indexOf(s)>=0}
+function pwaMundur(s){for(var i=0;i<10&&pwaLibur(s);i++)s=pwaTg(s,-1);return s}   // pengingat sebelum jatuh bayar: hari libur dimajukan ke hari kerja sebelumnya
+function pwaMaju(s){for(var i=0;i<10&&pwaLibur(s);i++)s=pwaTg(s,1);return s}      // teguran sesudah telat: hari libur digeser ke hari kerja berikutnya
+var HARI7=["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"];
+function pwaHari(s){return HARI7[new Date(s+"T00:00:00").getDay()]+", "+tgl(s)}
+function pwaHp(h){return String(h||"").replace(/[^0-9]/g,"").replace(/^0/,"62").replace(/^8/,"628")}
+function pwaIsi(tx,v){return String(tx).replace(/\{(\w+)\}/g,function(m,k){return v[k]!=null?v[k]:m})}
+// Daftar pesan untuk tanggal t: satu pesan per anggota (pinjaman dengan Kol paling tinggi).
+function pwaRencana(t){var c=pwaCfg(),R={},wd=new Date(t+"T00:00:00").getDay()-1;if(pwaLibur(t))return [];
+  LOAN.forEach(function(l){var k=l.model||"bl";if(k=="kk"||l.pt||sisaP(l)<=0)return;
+    var I=inst(l,t),un=I.filter(function(x){return x.sisa>0});if(!un.length)return;var q=kolOf(l,t);if(!q||q.pt)return;var n=q.n,why="",late=un.filter(function(x){return x.telat>0});
+    if(n==1){var nx=un[0];pwaNum(c.pre[k]).forEach(function(x){if(!why&&pwaMundur(pwaTg(nx.tg,-x))==t)why=x?"H-"+x+" jatuh bayar":"Hari jatuh bayar"})}
+    else if(n==2){var L2=pwaNum(c.k2),f=late[0];L2.forEach(function(x){if(!why&&f&&pwaMaju(pwaTg(f.tg,x))==t)why="Telat "+x+" hari"});
+      if(!why&&q.telat>Math.max.apply(null,[0].concat(L2))&&(c.hr[2]||[]).indexOf(wd)>=0)why="Ulang tiap "+HARI6[wd]}
+    else if((c.hr[n]||[]).indexOf(wd)>=0)why="Jadwal tiap "+HARI6[wd];
+    if(!why)return;
+    var a=MEM.filter(function(d){return d.no==l.no})[0]||{},dn=dendaB(l,t),nx1=un[0],v={nama:a.nama||l.nama||"",jenis:"Pinjaman "+MODEL[k].n,pinjaman:l.id,ke:nx1.ke,jangka:(l.tenor||un[0].n)+" kali",angsuran:rp(nx1.sisa),tgl:pwaHari(nx1.tg),
+      tgl_telat:late[0]?pwaHari(late[0].tg):"",telat:q.telat,kali:q.kali,tunggakan:rp(q.kurang),denda:rp(dn),total:rp(q.kurang+dn),kol:KOL[n][0]+" "+KOL[n][1],rek:STRUK_REK.replace(/ · /g," ").replace("No. Rek ",""),kontak:c.kontak,kantor:c.kantor,
+      jaminan:k=="pg"?"\nMohon segera diselesaikan agar barang jaminan tetap aman.":""};
+    var o={id:l.id,no:l.no,nama:v.nama,hp:pwaHp(a.hp),n:n,why:why,msg:pwaIsi(pwaTeks(n),v)},p=R[l.no];if(!p||p.n<n)R[l.no]=o});
+  return Object.keys(R).map(function(k){return R[k]}).sort(function(a,b){return b.n-a.n||(a.nama<b.nama?-1:1)})}
+// Kirim semua pesan sekaligus; Fonnte yang memberi jeda 15–30 detik antar pesan.
+function pwaKirimApi(L){return strukToken().then(function(tok){var ac=window.AbortController?new AbortController():null,tt=ac&&setTimeout(function(){ac.abort()},50000);
+  return fetch(API_URL+"/api/kirim-pengingat",{method:"POST",signal:ac?ac.signal:undefined,headers:{"Content-Type":"application/json","Authorization":"Bearer "+(tok||"")},body:JSON.stringify({pesan:L.map(function(x){return {target:x.hp,message:x.msg}})})})
+    .then(function(r){clearTimeout(tt);return r.json().catch(function(){return {}}).then(function(j){if(!r.ok||!j.ok)throw new Error(j.error||("Server sibuk (kode "+r.status+")"));return j})},function(e){clearTimeout(tt);throw new Error(e&&e.name=="AbortError"?"Server terlalu lama menjawab":"Internet putus / server tidak terjangkau")})})}
+var PWA_LOG=null,PWA_COBA="";
+function pwaRef(t){return DB.doc("cfg/pwa-"+t)}
+function pwaJalan(t,oleh){var R=pwaRencana(t),K=R.filter(function(x){return x.hp.length>=9}),ref=pwaRef(t),base={tg:t,by:SESID,oleh:oleh||siapa(),at:jamNow(),L:R};
+  if(!K.length){base.st="ok";base.n=0;return ref.set(base).then(function(){PWA_LOG=base;pwaSegar()})}
+  base.st="p";return ref.set(base).then(function(){return pwaKirimApi(K)}).then(function(){base.st="ok";base.n=K.length;base.at=jamNow();if(cur!="dash")berhasil("Pengingat WA terkirim",K.length+" anggota diingatkan hari ini")},function(e){base.st="gagal";base.r=String(e&&e.message||e).slice(0,200);base.at=jamNow()})
+    .then(function(){PWA_LOG=base;return ref.set(base)}).catch(function(){}).then(pwaSegar)}
+// Otomatis: dicek tiap menit. Hanya satu perangkat yang mengirim (tanda dicek ulang setelah 3 detik).
+function pwaAuto(){var c=pwaCfg(),t=today(),h=new Date().getHours();
+  if(!c.on||PWA_COBA==t||!DB||!lastLoad||!LOAN.length||$("#app").hidden||pwaLibur(t)||h<c.jam||h>=19)return;PWA_COBA=t;
+  var ref=pwaRef(t),tunggu=function(ms){return new Promise(function(r){setTimeout(r,ms)})};
+  ref.get().then(function(sn){if(sn&&sn.exists){PWA_LOG=sn.data();return}
+    return ref.set({tg:t,st:"klaim",by:SESID,at:jamNow()}).then(function(){return tunggu(3000)}).then(function(){return ref.get()}).then(function(s2){var d=s2&&s2.data();if(!d||d.by!=SESID){PWA_LOG=d;return}return pwaJalan(t,"Otomatis")})})
+    .catch(function(){PWA_COBA=""})}
+setInterval(pwaAuto,60000);setTimeout(pwaAuto,15000);
+/* Kotak "Pengingat WA hari ini" di Tagihan. */
+function pwaKotak(){return '<div id="pwabox"><p class="mutp" style="margin:0">Memuat pengingat WA hari ini...</p></div>'}
+function pwaSegar(){var b=document.getElementById("pwabox");if(b)b.innerHTML=pwaKotakIsi()}
+function pwaMuat(){if(!DB){setTimeout(pwaSegar,0);return}var t=today();pwaRef(t).get().then(function(sn){PWA_LOG=sn&&sn.exists?sn.data():null;pwaSegar()}).catch(function(){PWA_LOG=null;pwaSegar()})}
+function pwaBaris(L){return L.map(function(x){return '<details class="pwarow"><summary><b>'+ex(x.nama)+'</b> <span class="kol k'+x.n+'">Kol '+x.n+'</span> <small>'+ex(x.id)+' · '+ex(x.why)+(x.hp.length<9?' · <span style="color:#A12B3C">nomor HP belum diisi</span>':'')+'</small></summary><pre class="pwamsg">'+ex(x.msg)+'</pre></details>'}).join("")}
+function pwaKotakIsi(){var c=pwaCfg(),t=today(),g=PWA_LOG&&PWA_LOG.tg==t?PWA_LOG:null,own=ROLE=="Ketua (owner)",h="";
+  if(pwaLibur(t))return '<p class="mutp" style="margin:0">Hari ini hari libur, pengingat WA tidak dikirim.</p>';
+  if(g&&(g.st=="ok"||g.st=="gagal"||g.st=="p")){var L=g.L||[],nk=L.filter(function(x){return x.hp.length>=9}).length;
+    h=g.st=="ok"?'<p class="pwast ok">Terkirim ke '+nk+' anggota · '+tglJam(g.at)+' ('+ex(g.oleh||"")+')</p>':g.st=="p"?'<p class="pwast">Sedang dikirim ke '+nk+' anggota ('+tglJam(g.at)+')...</p>':'<p class="pwast err">Gagal dikirim: '+ex(g.r||"")+'</p>'+(own?'<button class="btn" type="button" data-pwakirim style="max-width:260px">Coba kirim ulang</button>':'');
+    return h+(L.length?'<details><summary class="pwasum">Lihat '+L.length+' pesan hari ini</summary>'+pwaBaris(L)+'</details>':'')}
+  var R=pwaRencana(t);
+  h=!c.on?'<p class="pwast">Pengingat WA otomatis <b>belum diaktifkan</b>. Ketua bisa mengaktifkan di Pengaturan › Regulasi kerja › Pengingat WA anggota.</p>':'<p class="pwast">Akan dikirim otomatis mulai pukul '+String(c.jam).padStart(2,"0")+'.00 ke '+R.length+' anggota.</p>';
+  return h+(R.length?'<details><summary class="pwasum">Lihat '+R.length+' pesan yang akan dikirim hari ini</summary>'+pwaBaris(R)+'</details>':'<p class="mutp" style="margin:4px 0 0">Tidak ada anggota yang perlu diingatkan hari ini.</p>')+(own&&R.length?'<button class="btn ghost" type="button" data-pwakirim style="max-width:260px;margin-top:8px">Kirim sekarang</button>':'')}
+document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-pwakirim]");if(!b)return;
+  if(ROLE!="Ketua (owner)")return;var t=today(),R=pwaRencana(t);if(!R.length)return;
+  if(!confirm("Kirim pengingat WA sekarang ke "+R.filter(function(x){return x.hp.length>=9}).length+" anggota?"))return;
+  b.disabled=true;b.textContent="Mengirim...";PWA_COBA=t;pwaJalan(t)});
+/* Pengaturan > Regulasi kerja > Pengingat WA anggota. */
+function pwaRegHTML(){var c=pwaCfg(),own=ROLE=="Ketua (owner)",dis=own?"":" disabled";
+  var hari=function(n){return '<div class="pwahr">'+HARI6.map(function(h,i){return '<label><input type="checkbox" data-pwhr="'+n+'" value="'+i+'"'+((c.hr[n]||[]).indexOf(i)>=0?" checked":"")+dis+'> '+h+'</label>'}).join("")+'</div>'};
+  var inp=function(id,lb,val,ph,ket){return '<label class="rgrow" for="'+id+'"><span>'+lb+(ket?'<i>'+ket+'</i>':'')+'</span><span class="rgv"><input id="'+id+'" type="text" value="'+ex(val)+'" placeholder="'+ph+'"'+dis+' style="width:140px"></span></label>'};
+  var tahap=function(n){var jad=n==1?PWA_MD.map(function(k){return inp("pw_pre_"+k,MODEL[k].n,c.pre[k]||"","contoh 3,1,0","hari sebelum jatuh bayar, 0 = hari H")}).join(""):
+      n==2?inp("pw_k2","Hari sesudah jatuh bayar",c.k2,"contoh 1,3","telat ke berapa hari dikirim")+'<p class="rgnote">Lalu diulang tiap:</p>'+hari(2):'<p class="rgnote" style="margin-top:0">Dikirim tiap:</p>'+hari(n);
+    return '<div class="rgk"><h4 style="background:'+PWA_WR[n]+'">'+PWA_JUD[n]+'</h4><div class="rgin"><h5>1. Jadwal kirim</h5>'+jad+'<h5>2. Kata-kata pesan</h5><textarea id="pw_tx'+n+'" rows="9" class="pwatx"'+dis+'>'+ex(pwaTeks(n))+'</textarea>'+(own?'<button type="button" class="lnk" data-pwdef="'+n+'">Kembalikan kata-kata awal</button>':'')+'<p class="rgnote">Contoh yang diterima anggota:</p><pre class="pwamsg" id="pw_cth'+n+'">'+ex(pwaContoh(n,pwaTeks(n)))+'</pre></div></div>'};
+  return '<form id="pwform" novalidate><div class="panel" style="margin-bottom:14px"><div class="phead hc" style="--hb:#25D366;--hf:#fff"><div><h3>Pengingat WA anggota</h3><p>Pengganti kunjungan dan surat. Dikirim otomatis lewat WA kantor (Fonnte), Senin sampai Sabtu. Makin lama telat, makin tegas dan makin sering.</p></div></div>'+
+  (own?"":'<p class="mutp">Hanya Ketua (owner) yang bisa mengubah pengaturan ini.</p>')+
+  '<div class="rgk"><h4 style="background:#2F6DB5">Pengaturan umum</h4><div class="rgin"><label class="rgrow" for="pw_on"><span>Pengingat WA otomatis</span><span class="rgv"><select id="pw_on"'+dis+'><option value="1"'+(c.on?" selected":"")+'>Aktif</option><option value="0"'+(c.on?"":" selected")+'>Tidak aktif</option></select></span></label>'+
+  inp("pw_jam","Mulai kirim pukul",String(c.jam).padStart(2,"0")+".00","08.00","07.00 sampai 18.00")+inp("pw_kontak","Nomor layanan / konfirmasi",c.kontak,"0822-...")+
+  '<label class="rgrow" for="pw_kantor" style="display:block"><span>Alamat dan jam kantor</span></label><textarea id="pw_kantor" rows="2" class="pwatx"'+dis+'>'+ex(c.kantor)+'</textarea>'+
+  '<label class="rgrow" for="pw_libur" style="display:block"><span>Tanggal merah (tidak kirim)<i>contoh 25-12-2026, 1-1-2027. Hari Minggu otomatis libur.</i></span></label><textarea id="pw_libur" rows="2" class="pwatx" placeholder="25-12-2026, 1-1-2027"'+dis+'>'+ex(c.libur)+'</textarea>'+
+  '<p class="rgnote">Satu anggota paling banyak 1 pesan sehari. Pengingat berhenti sendiri begitu angsurannya dibayar. Kol dihitung seperti OJK; untuk Mingguan 1 minggu telat dihitung 1 bulan. Pinjaman Karyawan HS (potong gaji) dan pemutihan tidak diingatkan.</p>'+
+  '<p class="rgnote"><b>Kata pengganti</b> di pesan: {nama} {jenis} {pinjaman} {ke} {jangka} {angsuran} {tgl} {tgl_telat} {telat} {kali} {tunggakan} {denda} {total} {kol} {rek} {kontak} {kantor} {jaminan}. Aplikasi menggantinya dengan data anggota. Tanda *kata* dibaca tebal di WA.</p></div></div>'+
+  '<div class="rggrid pwgrid" style="margin-top:12px">'+[1,2,3,4,5].map(tahap).join("")+'</div>'+
+  '<div id="pwmsg" class="ok" role="status"></div>'+(own?'<button class="btn" type="submit" style="max-width:260px">Simpan pengingat WA</button>':'')+'</div></form>'}
+function pwaContoh(n,tx){var c=pwaCfg();return pwaIsi(tx,{nama:"Siti Aminah",jenis:"Pinjaman Mingguan",pinjaman:"PJ-0031",ke:n==1?5:4,jangka:"12 kali",angsuran:rp(250000),tgl:pwaHari(pwaTg(today(),1)),tgl_telat:pwaHari(pwaTg(today(),-[0,0,3,28,40,60][n])),telat:[0,0,3,28,40,60][n],kali:[0,0,1,4,5,8][n],
+  tunggakan:rp(250000*[0,0,1,4,5,8][n]),denda:rp([0,0,15000,140000,175000,175000][n]),total:rp(250000*[0,0,1,4,5,8][n]+[0,0,15000,140000,175000,175000][n]),kol:KOL[n][0]+" "+KOL[n][1],rek:STRUK_REK.replace(/ · /g," ").replace("No. Rek ",""),kontak:c.kontak,kantor:c.kantor,jaminan:""})}
+function bindPwa(){var f=$("#pwform");if(!f)return;
+  [1,2,3,4,5].forEach(function(n){var a=$("#pw_tx"+n);if(a)a.oninput=function(){$("#pw_cth"+n).textContent=pwaContoh(n,a.value)}});
+  f.querySelectorAll("[data-pwdef]").forEach(function(b){b.onclick=function(){var n=b.dataset.pwdef,a=$("#pw_tx"+n);a.value=PWA_TX[n];a.oninput()}});
+  f.onsubmit=function(e){e.preventDefault();var o=$("#pwmsg");if(ROLE!="Ketua (owner)"){o.className="err";o.textContent="Hanya Ketua (owner) yang bisa mengubah.";return}
+    var jm=parseInt(($("#pw_jam").value||"8").replace(/\D.*$/,""),10);if(!(jm>=7&&jm<=18)){o.className="err";o.textContent="Jam mulai kirim harus antara 07.00 dan 18.00.";return}
+    var P={};PWA_MD.forEach(function(k){P[k]=pwaNum($("#pw_pre_"+k).value).join(",")});
+    var H={};[2,3,4,5].forEach(function(n){H[n]=[].slice.call(f.querySelectorAll('[data-pwhr="'+n+'"]:checked')).map(function(x){return +x.value})});
+    var T={};[1,2,3,4,5].forEach(function(n){var v=$("#pw_tx"+n).value.trim();if(v&&v!=PWA_TX[n])T[n]=v});
+    REG.pwa={on:$("#pw_on").value=="1",jam:jm,pre:P,k2:pwaNum($("#pw_k2").value).join(","),hr:H,kontak:$("#pw_kontak").value.trim(),kantor:$("#pw_kantor").value.trim(),libur:$("#pw_libur").value.trim(),tx:T};
+    saveSoon();berhasil("Pengingat WA tersimpan",REG.pwa.on?"Aktif, mulai pukul "+String(jm).padStart(2,"0")+".00":"Tidak aktif");o.className="ok";o.textContent="Tersimpan."}}
 </script>
 </body>
 </html>
