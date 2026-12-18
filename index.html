@@ -841,10 +841,13 @@ var MKV=["kk","mg"],KATN=["Platinum","Gold","Silver","Reguler"],NSMG=[10,12];
 /* Nilai awal Regulasi Mingguan dari Ketua (18-12-2026). Semua % dari plafon (realisasi pinjaman); denda % per hari dari angsuran telat. */
 var KATDEF=[10,15,20,30].map(function(b,i){return {v:2,min:"",max:"",bunga:b,basis:"total",prov:5,wajib:5,asr:1,mat:1,denda:2,bon:i==3?10:""}});
 /* Batas pinjaman Mingguan semua kategori (Ketua 18-12-2026): 300rb s/d 7jt, pinjaman pertama maks 2jt, kenaikan maks 50% dari pinjaman lalu. */
-var MGXDEF={min:300000,max:7000000,first:2000000,naik:50,dmax:30,tup:25};
+var MGXDEF={min:300000,max:7000000,first:2000000,naik:50,dmax:30,tup:25,umin:18,umax:55};
 function mgx(){var r=REG.mgx||{},o={};for(var k in MGXDEF)o[k]=r[k]===""||r[k]==null?MGXDEF[k]:+r[k];return o}
 function lastPin(no){var L=LOAN.filter(function(l){return l.no==no});L.sort(function(a,b){return a.tg<b.tg?-1:a.tg>b.tg?1:0});return L[L.length-1]}
+function usiaTh(lahir,pada){var a=new Date(lahir+"T00:00:00"),b=new Date(pada+"T00:00:00"),u=b.getFullYear()-a.getFullYear();if(b.getMonth()<a.getMonth()||(b.getMonth()==a.getMonth()&&b.getDate()<a.getDate()))u--;return u}
 function mgBatas(no,v){var x=mgx(),a=MEM.filter(function(d){return d.no==no})[0],nik=a&&a.nik,ada=LOAN.some(function(l){return l.no==no||(nik&&l.nik==nik)})||(a&&+a.pjl>0),lp=lastPin(no);
+  /* Usia peminjam 18 sampai 55 tahun (Ketua 18-12-2026), dari tanggal lahir di data anggota (KTP). */
+  if(a&&(x.umin||x.umax)){if(!a.tg)return "Tanggal lahir anggota belum diisi. Lengkapi dulu data anggota, karena usia peminjam "+x.umin+" sampai "+x.umax+" tahun.";var u=usiaTh(a.tg,today());if(u<x.umin||u>x.umax)return "Usia anggota "+u+" tahun. Pinjaman hanya untuk usia "+x.umin+" sampai "+x.umax+" tahun.";}
   if(v<x.min||v>x.max)return "Pinjaman Mingguan harus "+rp(x.min)+" sampai "+rp(x.max)+".";
   if(!ada&&v>x.first)return "Pinjaman pertama paling banyak "+rp(x.first)+".";
   if(lp&&x.naik!=null){var mx=Math.floor(lp.pokok*(1+x.naik/100));if(v>mx)return "Kenaikan pinjaman paling banyak "+pctTx(x.naik)+"% dari pinjaman lalu ("+lp.id+" "+rp(lp.pokok)+"), jadi maksimal "+rp(mx)+".";}
@@ -1649,7 +1652,7 @@ function katPanel(dis){
   return '<div class="panel" style="margin-bottom:14px"><div class="phead hc" style="'+hcSt("mg")+'"><div><h3>Regulasi pinjaman mingguan</h3><p>Kategori dipilih Administrasi saat realisasi. Semua persen dihitung dari plafon (realisasi pinjaman).</p></div></div><div class="rggrid">'+cards+'</div>'+
   '<div class="rgk" style="margin-top:12px"><h4 style="background:#2E7D4F">Regulasi Pinjaman Mingguan HS</h4><div class="rgin"><p class="rgnote" style="margin-top:0">Berlaku untuk semua kategori.</p>'+
   f("r_mgx_min","Pinjaman paling kecil (Rp)",fmtRp(x.min))+f("r_mgx_max","Pinjaman paling besar (Rp)",fmtRp(x.max))+f("r_mgx_first","Pinjaman pertama maksimal (Rp)",fmtRp(x.first))+f("r_mgx_naik","Kenaikan pinjaman maksimal dari pinjaman lalu",pctTx(x.naik),1)+
-  ''+f("r_mgx_tup","Top up boleh kalau saldo lalu paling banyak (dari plafon)",pctTx(x.tup),1)+'<div class="rgrow"><span>Kualitas anggota Kol 3</span><b>tidak bisa top up</b></div><div class="rgrow"><span>Penjamin dan agunan</span><b>tidak ada</b></div><div class="rgrow"><span>Pelunasan dipercepat</span><b>jasa tetap dibayar penuh</b></div><div class="rgrow"><span>Anggota meninggal</span><b style="text-align:right">dilunasi asuransi, dengan surat keterangan dari desa</b></div>'+f("r_mgx_dmax","Batas maksimal denda keterlambatan yang dibebankan ke anggota (dari plafon)",pctTx(x.dmax),1)+'</div></div></div>'}
+  ''+f("r_mgx_umin","Usia peminjam paling muda (tahun)",x.umin)+f("r_mgx_umax","Usia peminjam paling tua (tahun)",x.umax)+f("r_mgx_tup","Top up boleh kalau saldo lalu paling banyak (dari plafon)",pctTx(x.tup),1)+'<div class="rgrow"><span>Kualitas anggota Kol 3</span><b>tidak bisa top up</b></div><div class="rgrow"><span>Penjamin dan agunan</span><b>tidak ada</b></div><div class="rgrow"><span>Pelunasan dipercepat</span><b>jasa tetap dibayar penuh</b></div><div class="rgrow"><span>Anggota meninggal</span><b style="text-align:right">dilunasi asuransi, dengan surat keterangan dari desa</b></div>'+f("r_mgx_dmax","Batas maksimal denda keterlambatan yang dibebankan ke anggota (dari plafon)",pctTx(x.dmax),1)+'</div></div></div>'}
 /* Resort (Ketua 18-12-2026): kelompok tagihan per hari. Tiap marketing lapangan memegang 6 resort, Senin sampai Sabtu. REG.rs[no karyawan] = [6 nama]. */
 var HARI6=["Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"];
 function rsOf(mk){var r=(REG.rs||{})[mk];return Array.isArray(r)?r:[]}
@@ -1709,7 +1712,7 @@ function bindReg(){
     var TK={};if(!er)[1,2].forEach(function(n){if(er)return;var e=$("#r_tk"+n),v=e?e.value.trim():"";if(!v){TK["k"+n]="";return}var x=num(v);if(!(x>0&&x<=100)){er="Syarat top up Kol "+n+" harus lebih dari 0 dan paling besar 100%.";return}TK["k"+n]=x});var be=$("#r_tkb");TK.blk=be?(be.value===""?"":+be.value):tkBlk();
     if(er){o.className="err";o.textContent=er;return}
     var rb=rsBaca(),RS=rb.rs;if(rb.err){o.className="err";o.textContent="Daftar Resort: "+rb.err;return}
-    var MX={};if($("#r_mgx_min")){MX={min:dig($("#r_mgx_min").value),max:dig($("#r_mgx_max").value),first:dig($("#r_mgx_first").value),naik:num($("#r_mgx_naik").value),dmax:num($("#r_mgx_dmax").value),tup:num($("#r_mgx_tup").value)};if(!(MX.min>0&&MX.max>=MX.min)){o.className="err";o.textContent="Batas pinjaman Mingguan: paling kecil harus di bawah paling besar.";return}}else MX=REG.mgx;
+    var MX={};if($("#r_mgx_min")){MX={min:dig($("#r_mgx_min").value),max:dig($("#r_mgx_max").value),first:dig($("#r_mgx_first").value),naik:num($("#r_mgx_naik").value),dmax:num($("#r_mgx_dmax").value),tup:num($("#r_mgx_tup").value),umin:dig($("#r_mgx_umin").value),umax:dig($("#r_mgx_umax").value)};if(!(MX.min>0&&MX.max>=MX.min)){o.className="err";o.textContent="Batas pinjaman Mingguan: paling kecil harus di bawah paling besar.";return}}else MX=REG.mgx;
     REG={m:M,gaji:REG.gaji,tk:TK,apv:REG.apv,rs:RS,mgx:MX};flash="Regulasi tersimpan.";berhasil("Regulasi berhasil disimpan",flash);page()};
 }
 function katSimpan(){var r={tier:[]},old=(REG.m&&REG.m.mg)||{};for(var x in old)if(x!="tier")r[x]=old[x];
