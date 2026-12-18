@@ -3266,11 +3266,11 @@ function strukWA0(l,p){
     var d=strukData(l,p),hp=d.hp.replace(/[^0-9]/g,"").replace(/^0/,"62").replace(/^8/,"628");
     var cv=strukGambar(d),url=cv.toDataURL("image/png"),img=url.split(",")[1];
     if(!STRUK_AUTO){strukLihat(d,url,"Silakan bagikan struk ini ke WA anggota secara manual, atau simpan gambarnya.");return}
-    if(hp.length<9){strukTandai(l,p,false,"Nomor HP anggota belum diisi");strukLihat(d,url,"Nomor HP "+d.nama+" belum diisi di data anggota. Silakan bagikan struk secara manual.");return}
+    if(hp.length<9){strukTandai(l,p,false,"Nomor HP anggota belum diisi");strukInfo("Struk tidak terkirim: nomor HP "+d.nama+" belum diisi. Lihat daftar Struk WA belum terkirim di Dashboard.",true);return}
     var cap=(d.cair?(d.lalu?"Pinjaman top up "+d.pinjaman+" sudah dicairkan. Terima bersih "+rp(d.terima)+" setelah dipotong pelunasan pinjaman lalu"+(d.lunasi?" ("+d.lunasi+", sekarang LUNAS)":""):"Pinjaman "+d.pinjaman+" sudah dicairkan. Terima bersih "+rp(d.terima))+(d.cm?", diterimakan secara "+d.cm.toLowerCase()+(d.rk?" ke rekening "+d.rk.b+" "+d.rk.n+" a.n. "+d.rk.a:""):"")+". ":d.top?"Pinjaman lalu "+d.pinjaman+" sudah LUNAS melalui top up. ":d.lunas?"Pinjaman "+d.pinjaman+" sudah LUNAS. ":"Pembayaran "+d.ket.toLowerCase()+" "+d.pinjaman+" sudah kami terima. ")+(d.jam?"Waktu: "+tgl(d.tg)+" pukul "+d.jam+". ":"")+"Terima kasih, "+d.nama+". – KSP Hulusatria Madani";
-    strukInfo("Mengirim struk ke WA "+d.nama+"...");
-    strukKirim(hp,cap,d,img).then(function(){strukTandai(l,p,true);strukInfo("Struk terkirim ke WA "+d.nama+" ("+d.hp+").")})
-      .catch(function(e){console.warn("Kirim struk:",e.message);strukTandai(l,p,false,e.message);strukLihat(d,url,"Struk belum terkirim otomatis ke WA ("+e.message+"). Sudah dicoba 3 kali. Tekan \"Coba kirim ulang\", atau bagikan secara manual.",function(){strukWA(l,p)})});
+    // Tidak ada gambar struk di layar (user 18 Des 2026): cukup laporan hijau di atas, gagal = pemberitahuan merah + daftar di Dashboard.
+    strukKirim(hp,cap,d,img).then(function(){strukTandai(l,p,true);berhasil("Struk terkirim ke WA anggota",d.nama+" · "+d.hp)})
+      .catch(function(e){console.warn("Kirim struk:",e.message);strukTandai(l,p,false,e.message);strukInfo("Struk "+d.nama+" belum terkirim ke WA ("+e.message+"). Kirim ulang dari Dashboard, kotak Struk WA belum terkirim.",true)});
   }catch(e){console.error(e);strukTandai(l,p,false,"Gambar struk gagal dibuat: "+((e&&e.message)||e))}
 }
 // Daftar struk WA yang gagal / tidak jelas terkirim (proses lebih dari 3 menit), untuk Dashboard.
