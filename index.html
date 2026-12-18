@@ -3285,6 +3285,34 @@ var STRUK_GAGAL=[];
 document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-wau],[data-wax]");if(!b)return;var x=STRUK_GAGAL[+(b.dataset.wau!=null?b.dataset.wau:b.dataset.wax)];if(!x)return;
   if(b.dataset.wax!=null){if(!confirm("Abaikan struk "+x.j.toLowerCase()+" "+x.l.nama+"? (misalnya sudah dikirim manual)"))return;var o=strukCari(x.l,x.p);o.wa={s:1,at:jamNow(),r:"Diabaikan · "+siapa()};saveSoon();page();return}
   b.disabled=true;b.textContent="Mengirim...";strukWA(x.l,x.p)});
+/* ===== Pemberitahuan versi baru aplikasi =====
+   Tiap 2 menit (dan saat aplikasi dibuka lagi) aplikasi menanyakan ke server apakah index.html berubah
+   (dilihat dari ETag, tanpa mengunduh isinya). Bila berubah, muncul pita "Versi baru tersedia" di bawah layar.
+   Tombol "Perbarui sekarang" menyimpan dulu data yang belum terkirim, lalu memuat ulang ke versi baru. */
+var VAPP=null,VAPP_ADA=0;
+function vappTanda(){var u=location.pathname+"?cekversi="+Date.now();
+  return fetch(u,{method:"HEAD",cache:"no-store"}).then(function(r){if(!r.ok)throw 0;var t=r.headers.get("etag")||r.headers.get("last-modified");if(t)return t;
+    return fetch(u,{cache:"no-store"}).then(function(r2){return r2.text()}).then(function(s){var h=0;for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return "h"+h+"-"+s.length})})}
+function vappCek(){if(VAPP_ADA||!navigator.onLine)return;
+  vappTanda().then(function(t){if(!t)return;if(VAPP===null){VAPP=t;return}if(t!==VAPP){VAPP_ADA=1;vappPita()}}).catch(function(){})}
+function vappPita(){if(document.getElementById("vappPita"))return;
+  var d=document.createElement("div");d.id="vappPita";
+  d.style.cssText="position:fixed;left:12px;right:12px;bottom:16px;margin:0 auto;max-width:520px;box-sizing:border-box;z-index:99999;background:#1E7B4A;color:#fff;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.3);padding:12px 14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center;font-size:15px";
+  d.innerHTML='<span style="font-weight:600">&#10024; Versi baru tersedia</span><button type="button" id="vappOk" style="background:#fff;color:#1E7B4A;border:0;border-radius:8px;padding:9px 14px;font-weight:700;font-size:15px;cursor:pointer;font-family:inherit">Perbarui sekarang</button><button type="button" id="vappNanti" style="background:transparent;color:#fff;border:1px solid rgba(255,255,255,.6);border-radius:8px;padding:8px 12px;font-size:14px;cursor:pointer;font-family:inherit">Nanti</button>';
+  document.body.appendChild(d);
+  document.getElementById("vappOk").onclick=function(){this.disabled=true;this.textContent="Memperbarui...";vappMuatUlang()};
+  document.getElementById("vappNanti").onclick=function(){d.remove();setTimeout(vappPita,10*60000)}}
+function vappMuatUlang(){var p=Promise.resolve();
+  try{if(typeof dirty!=="undefined"&&dirty&&typeof flush=="function"){clearTimeout(saveT);dirty=false;p=flush()}}catch(e){}
+  var tunggu=function(n){return new Promise(function(res){(function c(k){if(typeof saving=="undefined"||!saving||k>20)return res();setTimeout(function(){c(k+1)},300)})(0)})};
+  p.catch(function(){}).then(tunggu).then(function(){
+    var u=location.pathname+"?v="+Date.now()+location.hash;
+    if(window.caches&&caches.keys)caches.keys().then(function(k){k.forEach(function(x){caches.delete(x)})}).catch(function(){});
+    location.replace(u)})}
+if(/[?&]v=\d+/.test(location.search)&&history.replaceState)history.replaceState(null,"",location.pathname+location.hash);
+vappCek();setInterval(vappCek,120000);
+document.addEventListener("visibilitychange",function(){if(document.visibilityState=="visible")vappCek()});
+window.addEventListener("online",vappCek);
 </script>
 </body>
 </html>
