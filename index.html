@@ -591,6 +591,10 @@ function formHTML(){
 }
 var TX=[],fSim="",simArah="masuk",simJns="Simpanan pokok",simPer="1b";
 var JNS=["Simpanan pokok","Simpanan wajib","Simpanan berjangka","Simpanan sukarela"];
+/* Panel Simpanan (Bapak, 18 Des 2026): tiga kategori Pokok, Wajib, Berjangka. Sukarela tidak dipakai lagi untuk setoran baru; data lama tetap ada dan tetap bisa ditarik.
+   Wajib tidak diinput manual: otomatis dipotong saat realisasi pinjaman (persen di Regulasi kerja). */
+function wjPin(t){if(t.pin)return t.pin;var m=/^Potongan otomatis dari pinjaman (\S+)/.exec(t.ket||"");return m?m[1]:""}
+function simKeluarCek(no,j){if(j=="Simpanan wajib"&&aktifPin(no).length)return "Simpanan wajib baru bisa ditarik setelah anggota tidak punya tanggungan (semua pinjaman lunas). Untuk menutup kekurangan saldo tanggungan, pakai pelunasan close di menu Tagihan.";return ""}
 function saldo(no,j){return TX.filter(function(t){return t.no==no&&(!j||t.jenis==j)}).reduce(function(a,t){return a+(t.tipe=="masuk"?t.jml:-t.jml)},0)}
 function saldoSim(no){return saldo(no)}
 function today(){var n=new Date(),p=function(x){return String(x).padStart(2,"0")};return n.getFullYear()+"-"+p(n.getMonth()+1)+"-"+p(n.getDate())}
@@ -621,18 +625,19 @@ function cbx(selId,ph){
   ls.onclick=function(e){var b=e.target.closest("button[data-i]");if(b)pick(shown[+b.dataset.i])};
   inp.onblur=function(){setTimeout(function(){close();if(sel.value==="")return;inp.value=cur()},150)};
 }
-function simForm(m,pj){var MEM=memV();
-  if(!MEM.length)return '<div class="panel"><div class="empty"><b>Belum ada anggota</b>Tambah anggota dulu di menu Anggota, lalu catat simpanannya di sini.</div></div>';
+function simForm(m,pj){var MEM=memV(),bj=m&&pj=="Simpanan berjangka";if(bj)MEM=MEM.filter(function(d){return memCab(d)==KOPKAR});
+  if(!MEM.length)return '<div class="panel"><div class="empty"><b>'+(bj?"Belum ada anggota karyawan":"Belum ada anggota")+'</b>'+(bj?"Simpanan berjangka khusus karyawan HS. Karyawan otomatis menjadi anggota setelah didaftarkan di Data Karyawan.":"Tambah anggota dulu di menu Anggota, lalu catat simpanannya di sini.")+'</div></div>';
+  var bel=bj?MEM.filter(function(d){return saldo(d.no,"Simpanan berjangka")<=0}):[];
   var F=function(id,lb,inp){return '<div><label for="'+id+'">'+lb+'</label><div class="field">'+inp+"</div></div>"};
-  return '<div class="panel"><div class="phead"><div><h3>'+(m?pj:"Simpanan keluar")+'</h3><p>'+(m?"Catat setoran "+pj.toLowerCase()+" anggota.":"Catat penarikan simpanan anggota. Simpanan keluar karena pelunasan close tercatat otomatis dari menu Tagihan.")+'</p></div></div><form id="sform" novalidate><div class="fg">'+
+  return '<div class="panel"><div class="phead"><div><h3>'+(m?pj:"Simpanan keluar")+'</h3><p>'+(m?({"Simpanan pokok":"Tidak semua anggota harus punya simpanan pokok. Isi hanya untuk anggota yang menyetor.","Simpanan berjangka":"Khusus karyawan HS. Setiap karyawan yang masuk wajib punya simpanan berjangka. Nominal setoran diisi sesuai ketentuan saat itu."}[pj]||"Catat setoran "+pj.toLowerCase()+" anggota."):"Catat penarikan simpanan anggota. Simpanan keluar karena pelunasan close tercatat otomatis dari menu Tagihan.")+'</p></div></div><form id="sform" novalidate><div class="fg">'+
   F("sa","Nama anggota",SEL("sa",MEM.map(function(d){return d.no+" · "+ex(d.nama)}),"Pilih anggota"))+
   F("sno","Nomor anggota",'<input id="sno" type="text" readonly placeholder="Terisi otomatis">')+
   '<div><label for="scab">Masuk pembukuan cabang</label><div class="field auto"><input id="scab" type="text" readonly placeholder="Otomatis dari cabang anggota"></div></div>'+
-  (pj?'<input id="sj" type="hidden" value="'+pj+'">':F("sj","Jenis simpanan",SEL("sj",JNS,"Pilih jenis")))+
+  (pj?'<input id="sj" type="hidden" value="'+pj+'">':F("sj","Jenis simpanan",SEL("sj",JNS,"Pilih jenis"))+'<div id="sout" hidden><label class="kf" style="display:flex;gap:8px;align-items:center;margin-top:30px"><input id="skel" type="checkbox" style="width:auto"> Anggota keluar dari KSP</label></div>')+
   F("st","Tanggal",'<input id="st" type="date">')+
   F("sn","Jumlah (Rp)",'<input id="sn" type="text" inputmode="numeric" placeholder="Contoh: 100.000" autocomplete="off">')+
   F("sk","Keterangan (opsional)",'<input id="sk" type="text" autocomplete="off">')+
-  '</div><div id="sinfo" class="mutp"></div><div id="smsg" class="ok" role="status">'+(m?"":flash)+'</div><button class="btn" type="submit" style="max-width:260px">'+(m?"Simpan simpanan masuk":APV_UANG.indexOf(ROLE)>=0?"Simpan simpanan keluar":"Ajukan simpanan keluar")+"</button>"+(m?"":'<p class="mutp">Simpanan keluar perlu persetujuan Ketua, Manager Utama, atau Manager Operasional cabang. Saldo baru berkurang setelah disetujui.</p>')+"</form></div>"+(m?"":'<div class="panel" style="margin-top:14px"><div class="phead"><div><h3>Ajuan simpanan keluar terbaru</h3><p>15 ajuan terakhir</p></div></div>'+ajuTabel(ajuTerbaru("sim"),"Belum ada ajuan simpanan keluar")+'</div>');
+  '</div>'+(bel.length?'<p class="mutp" style="color:#A12B3C"><b>Karyawan yang belum punya simpanan berjangka ('+bel.length+'):</b> '+bel.slice(0,15).map(function(d){return ex(d.nama)}).join(", ")+(bel.length>15?", dan lainnya":"")+'.</p>':"")+'<div id="sinfo" class="mutp"></div><div id="smsg" class="ok" role="status">'+(m?"":flash)+'</div><button class="btn" type="submit" style="max-width:260px">'+(m?"Simpan simpanan masuk":APV_UANG.indexOf(ROLE)>=0?"Simpan simpanan keluar":"Ajukan simpanan keluar")+"</button>"+(m?"":'<p class="mutp">Simpanan keluar perlu persetujuan Ketua, Manager Utama, atau Manager Operasional cabang. Saldo baru berkurang setelah disetujui.</p><p class="mutp"><b>Aturan penarikan:</b> Simpanan pokok hanya bisa ditarik saat anggota keluar dari KSP (ditarik semua). Simpanan wajib bisa ditarik setelah anggota tidak punya tanggungan (semua pinjaman lunas). Simpanan berjangka (dan sisa simpanan sukarela lama) bisa ditarik kapan saja.</p>')+"</form></div>"+(m?"":'<div class="panel" style="margin-top:14px"><div class="phead"><div><h3>Ajuan simpanan keluar terbaru</h3><p>15 ajuan terakhir</p></div></div>'+ajuTabel(ajuTerbaru("sim"),"Belum ada ajuan simpanan keluar")+'</div>');
 }
 function bindSim(m){
   var f=$("#sform");flash="";if(!f)return;
@@ -640,6 +645,9 @@ function bindSim(m){
   var upd=function(){var no=$("#sa").value.split(" · ")[0],j=$("#sj").value,v=parseInt($("#sn").value.replace(/[^0-9]/g,""),10)||0,t="";
     if(v)t="Jumlah: "+rp(v)+". ";
     if(no&&j)t+="Saldo "+j.toLowerCase()+" anggota ini: "+rp(saldo(no,j))+"."+(!m&&simTunda(no,j)?" Menunggu persetujuan: "+rp(simTunda(no,j))+".":"");
+    if(!m){var po=j=="Simpanan pokok",so=$("#sout");if(so)so.hidden=!po;$("#sn").readOnly=po;
+      if(po&&no){var sp=saldo(no,j)-simTunda(no,j);$("#sn").value=sp>0?fmtRp(sp):"";t="Simpanan pokok ditarik semua: "+rp(sp>0?sp:0)+"."+(aktifPin(no).length?" Anggota ini masih punya pinjaman berjalan, lunasi dulu.":"")}
+      var ck=no&&j?simKeluarCek(no,j):"";if(ck)t+=" "+ck}
     $("#sinfo").textContent=t};
   $("#sa").onchange=function(){var no=this.value.split(" · ")[0],a=MEM.filter(function(d){return d.no==no})[0];$("#sno").value=a?a.no:"";$("#scab").value=a?memCab(a):"";upd()};$("#sj").onchange=upd;$("#sn").oninput=upd;cbx("sa","Nama anggota (database)");
   f.onsubmit=function(e){e.preventDefault();
@@ -649,8 +657,12 @@ function bindSim(m){
     else if(!j)msg="Pilih jenis simpanan.";
     else if(!tg)msg="Isi tanggal.";
     else if(v<=0)msg="Isi jumlah dengan angka lebih dari 0.";
+    else if(!m&&j=="Simpanan pokok"&&aktifPin(no).length)msg="Simpanan pokok hanya bisa ditarik saat anggota keluar, dan anggota ini masih punya pinjaman berjalan. Lunasi dulu.";
+    else if(!m&&j=="Simpanan pokok"&&!$("#skel").checked)msg="Simpanan pokok hanya bisa ditarik saat anggota keluar dari KSP. Centang \"Anggota keluar dari KSP\" kalau memang keluar.";
+    else if(!m&&simKeluarCek(no,j))msg=simKeluarCek(no,j);
     else if(!m&&v>saldo(no,j)-simTunda(no,j))msg="Saldo "+j.toLowerCase()+" tidak cukup. Saldo tersedia "+rp(saldo(no,j)-simTunda(no,j))+(simTunda(no,j)?" (sudah dikurangi ajuan yang menunggu persetujuan "+rp(simTunda(no,j))+")":"")+".";
     if(msg){o.className="err";o.textContent=msg;return}
+    if(!m&&j=="Simpanan pokok")k=("Anggota keluar dari KSP. "+k).trim();
     if(!m){var x=ajuBuat("sim",memCab(a),{no:no,nama:a.nama,jenis:j,jml:v,tg:tg,ket:k});if(x.ap){x.st="selesai";TX.push(simTxOf(x));TX[TX.length-1].tg=tg}
       flash=x.st=="selesai"?"Simpanan keluar "+rp(v)+" untuk "+a.nama+" tersimpan.":"Simpanan keluar "+rp(v)+" untuk "+a.nama+" diajukan ("+x.id+") dan menunggu persetujuan. Saldo belum berkurang.";
       berhasil(x.st=="selesai"?"Transaksi berhasil disimpan":"Simpanan keluar diajukan",flash);nav();page();return}
@@ -659,18 +671,32 @@ function bindSim(m){
     o.className="ok";o.textContent=(m?"Simpanan masuk ":"Simpanan keluar ")+rp(v)+" untuk "+a.nama+" tersimpan. Data tersimpan dan tidak hilang saat halaman ditutup.";saveSoon();berhasil("Transaksi berhasil disimpan",(m?"Simpanan masuk ":"Simpanan keluar ")+rp(v)+" · "+a.nama)};
 }
 // Panel Simpanan: Transaksi simpanan (masuk/keluar) dan Riwayat simpanan.
+function simSum(){var fc=viewCab(),T=TX.filter(function(t){return !fc||txCab(t)==fc}),S=function(j){var L=T.filter(function(t){return t.jenis==j}),v=L.reduce(function(a,t){return a+(t.tipe=="masuk"?t.jml:-t.jml)},0),n={};L.forEach(function(t){n[t.no]=(n[t.no]||0)+(t.tipe=="masuk"?t.jml:-t.jml)});return [v,Object.keys(n).filter(function(k){return n[k]>0}).length]};
+  var C=[["Simpanan pokok",1],["Simpanan wajib",2],["Simpanan berjangka",3]],sk=S("Simpanan sukarela");
+  return '<div class="tgsum" style="grid-template-columns:repeat(3,minmax(0,1fr))">'+C.map(function(c){var x=S(c[0]);return '<div style="--bg-c:var(--c'+c[1]+');--tx-c:var(--t'+c[1]+')"><small>'+c[0]+'</small><strong>'+rp(x[0])+'</strong><span>'+x[1]+' anggota</span></div>'}).join("")+'</div>'+(sk[0]>0?'<p class="mutp" style="margin:8px 0 0">Sisa simpanan sukarela lama: '+rp(sk[0])+' ('+sk[1]+' anggota). Tidak menerima setoran baru, tetap bisa ditarik.</p>':"")}
+/* Simpanan wajib: tidak diinput manual. Daftar potongan otomatis dari realisasi pinjaman. */
+function wajibPage(){var fc=viewCab(),R=(REG.m&&REG.m.mg&&REG.m.mg.tier)||[],NM=["Platinum","Gold","Silver","Reguler"];
+  var pc=R.map(function(t,i){return t&&t.wajib!==""&&t.wajib!=null?NM[i]+" "+pctTx(t.wajib)+"%":""}).filter(function(x){return x});
+  var L=TX.filter(function(t){return t.jenis=="Simpanan wajib"&&t.tipe=="masuk"&&wjPin(t)&&(!fc||txCab(t)==fc)}).sort(function(a,b){return b.tg>a.tg?1:b.tg<a.tg?-1:0}),tot=0;
+  var rows=L.slice(0,50).map(function(t){var id=wjPin(t),l=LOAN.filter(function(x){return x.id==id})[0];tot+=t.jml;return '<tr><td>'+tgl(t.tg)+'</td><td>'+ex(t.nama)+'<br><small class="mutp">'+ex(t.no)+'</small></td><td>'+ex(id)+(l&&l.kn?' · '+ex(l.kn):'')+'</td><td class="num">'+(l?rp(l.pokok):"-")+'</td><td class="num">'+(l&&l.pokok?pctTx(Math.round(t.jml/l.pokok*1000)/10)+"%":"-")+'</td><td class="num">'+rp(t.jml)+'</td></tr>'}).join("");
+  return '<div class="panel"><div class="phead"><div><h3>Simpanan wajib</h3><p>Tidak perlu diisi manual. Saat realisasi pinjaman, simpanan wajib otomatis dipotong dari realisasi pinjaman dan langsung masuk ke simpanan wajib anggota.</p></div></div>'+
+  '<p class="mutp" style="margin-top:0">Persen potongan mengikuti Pengaturan &gt; Regulasi kerja (Mingguan): <b>'+(pc.length?pc.join(" · "):"belum diisi")+'</b>.</p>'+
+  (L.length?'<div class="tblw"><table class="tbl"><thead><tr><th>Tanggal</th><th>Anggota</th><th>Pinjaman</th><th class="num">Realisasi pinjaman</th><th class="num">Persen</th><th class="num">Simpanan wajib</th></tr></thead><tbody>'+rows+'</tbody><tfoot><tr><td colspan="5">Total'+(L.length>50?" (50 terbaru)":"")+'</td><td class="num">'+rp(tot)+'</td></tr></tfoot></table></div>':'<div class="empty"><b>Belum ada potongan simpanan wajib</b>Potongan muncul di sini setelah ada realisasi pinjaman.</div>')+'</div>'}
+// Panel Simpanan: Simpanan masuk (Pokok, Wajib, Berjangka), Simpanan keluar, dan Modal KSP (khusus Ketua, terpisah dari simpanan anggota).
 function simTrans(){
   var B=function(on,k,v,t){return '<button type="button" class="pbtn" '+k+'="'+v+'" aria-pressed="'+on+'">'+t+'</button>'};
-  var J=["Simpanan pokok","Simpanan wajib","Simpanan berjangka"].concat(isOwner()?["Modal awal KSP","Tambah modal KSP"]:[]);if(J.indexOf(simJns)<0)simJns=J[0];
-  var h='<div class="panel" style="margin-bottom:14px"><div class="kq" id="sarah" style="margin:0">'+B(simArah=="masuk","data-ar","masuk","Simpanan masuk")+B(simArah=="keluar","data-ar","keluar","Simpanan keluar")+'</div>'+
-    (simArah=="masuk"?'<label style="margin-top:12px">Jenis simpanan masuk</label><div class="kq" id="sjns" style="margin:0">'+J.map(function(j){return B(simJns==j,"data-sj",j,j)}).join("")+'</div>':"")+'</div>';
-  if(simArah=="masuk"&&/modal/i.test(simJns))return h+modalPage(simJns=="Modal awal KSP"?"Modal awal":"Tambah modal");
+  if(simArah=="modal"&&!isOwner())simArah="masuk";
+  var J=simArah=="modal"?["Modal awal KSP","Tambah modal KSP"]:["Simpanan pokok","Simpanan wajib","Simpanan berjangka"];if(J.indexOf(simJns)<0)simJns=J[0];
+  var h=(simArah=="modal"?"":simSum())+'<div class="panel" style="margin:14px 0"><div class="kq" id="sarah" style="margin:0">'+B(simArah=="masuk","data-ar","masuk","Simpanan masuk")+B(simArah=="keluar","data-ar","keluar","Simpanan keluar")+(isOwner()?B(simArah=="modal","data-ar","modal","Modal KSP"):"")+'</div>'+
+    (simArah!="keluar"?'<label style="margin-top:12px">'+(simArah=="modal"?"Modal KSP (terpisah dari simpanan anggota)":"Jenis simpanan masuk")+'</label><div class="kq" id="sjns" style="margin:0">'+J.map(function(j){return B(simJns==j,"data-sj",j,j.replace(" KSP",""))}).join("")+'</div>':"")+'</div>';
+  if(simArah=="modal")return h+modalPage(simJns=="Modal awal KSP"?"Modal awal":"Tambah modal");
+  if(simArah=="masuk"&&simJns=="Simpanan wajib")return h+wajibPage();
   return h+simForm(simArah=="masuk",simArah=="masuk"?simJns:"");
 }
 function bindSimTrans(){
   var a=$("#sarah");if(a)a.onclick=function(e){var b=e.target.closest("[data-ar]");if(b){simArah=b.dataset.ar;page()}};
   var j=$("#sjns");if(j)j.onclick=function(e){var b=e.target.closest("[data-sj]");if(b){simJns=b.dataset.sj;page()}};
-  if(simArah=="masuk"&&/modal/i.test(simJns))bindModal();else bindSim(simArah=="masuk");
+  if(simArah=="modal")bindModal();else if(simArah=="masuk"&&simJns=="Simpanan wajib")return;else bindSim(simArah=="masuk");
 }
 function simDari(){var d=new Date();if(simPer=="1b")d.setMonth(d.getMonth()-1);else if(simPer=="1t")d.setFullYear(d.getFullYear()-1);else return "";var p=function(x){return String(x).padStart(2,"0")};return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())}
 /* Riwayat simpanan: cabang dari transaksi (atau cabang anggota untuk data lama). Filter cabang hanya untuk yang boleh lihat semua cabang. */
@@ -2301,7 +2327,7 @@ var geserT=0;function geserNanti(){cancelAnimationFrame(geserT);geserT=requestAn
 window.addEventListener("resize",geserNanti);
 document.addEventListener("DOMContentLoaded",function(){var v=document.getElementById("view");if(v&&window.MutationObserver)new MutationObserver(geserNanti).observe(v,{childList:true,subtree:true})});
 function page(){
-  if(cur=="sim0"||cur=="sim2"){simArah=cur=="sim2"?"keluar":"masuk";if(cur=="sim0")simJns="Modal awal KSP";cur="sim1"}
+  if(cur=="sim0"||cur=="sim2"){simArah=cur=="sim2"?"keluar":"modal";if(cur=="sim0")simJns="Modal awal KSP";cur="sim1"}
   saveSoon();var f=find(cur),t=f[0];
   $("#crumb").textContent=cur=="ang1"||cur=="ang2"?"Anggota":cur=="pmt1"||cur=="pmt2"?"Data pemutihan":f[1]?f[1]+" / "+t:t;
   if(cur=="dash"){
