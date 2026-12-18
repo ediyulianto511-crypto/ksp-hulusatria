@@ -481,7 +481,7 @@ window.KSP_CONFIG = {
 </div>
 
 <script>
-var I={apv:"M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-5",kar:"M4 5h16v14H4zM9 11a2 2 0 100-4 2 2 0 000 4zM6 16c0-2 1.5-3 3-3s3 1 3 3M14 9h4M14 13h4",dash:"M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",ang:"M12 12a4 4 0 100-8 4 4 0 000 8zM4 20c0-4 4-6 8-6s8 2 8 6",sim:"M4 7h16v12H4zM4 11h16",pin:"M6 4h12v16H6zM9 9h6M9 13h6",tag:"M3 6h18v12H3zM3 10h18",kel:"M12 3a9 9 0 100 18 9 9 0 000-18zM12 8v8M9 12h6",lap:"M5 20V10M12 20V4M19 20v-7",set:"M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4",pmt:"M5 4h14v16H5zM9 9l6 6M15 9l-6 6"};I.set2=I.set;
+var I={set6:"M12 3c4.4 0 8 1.3 8 3s-3.6 3-8 3-8-1.3-8-3 3.6-3 8-3zM4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6",apv:"M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-5",kar:"M4 5h16v14H4zM9 11a2 2 0 100-4 2 2 0 000 4zM6 16c0-2 1.5-3 3-3s3 1 3 3M14 9h4M14 13h4",dash:"M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",ang:"M12 12a4 4 0 100-8 4 4 0 000 8zM4 20c0-4 4-6 8-6s8 2 8 6",sim:"M4 7h16v12H4zM4 11h16",pin:"M6 4h12v16H6zM9 9h6M9 13h6",tag:"M3 6h18v12H3zM3 10h18",kel:"M12 3a9 9 0 100 18 9 9 0 000-18zM12 8v8M9 12h6",lap:"M5 20V10M12 20V4M19 20v-7",set:"M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4",pmt:"M5 4h14v16H5zM9 9l6 6M15 9l-6 6"};I.set2=I.set;
 var M=[["MENU UTAMA"],["dash","Dashboard"],
 ["ang","Anggota",0,[["ang1","Tambah anggota baru"],["ang2","Daftar anggota & cetak buku"]]],
 ["sim","Simpanan",0,[["sim1","Transaksi simpanan"],["sim3","Riwayat simpanan"]]],
@@ -493,6 +493,7 @@ var M=[["MENU UTAMA"],["dash","Dashboard"],
 ["kar","Data karyawan",0,[["kar1","Input karyawan baru"],["kar3","Mutasi karyawan"],["kar2","Hak akses"],["set4","Kantor cabang"],["set5","Riwayat perubahan data"]]],
 ["pmt","Data pemutihan",0,[["pmt1","Input angsuran pemutihan"],["pmt2","Rincian anggota pemutihan"]]],
 ["set2","Regulasi kerja"],
+["set6","Cadangan data"],
 /* Tidak tampil di menu samping: Persetujuan dibuka dari pengingat di Dashboard, Tema dari tombol di bawah menu. */
 ["apv","Persetujuan",0,null,1],["set3","Tema (pilihan warna tampilan)",0,null,1]];
 /* Cabang utama Karyawan HS (Kopkar) (Kopkar): selalu paling atas, khusus anggota yang juga karyawan. */
@@ -545,8 +546,8 @@ var HAKDEF={"Akuntan":["sim3","pin2","tag1","tag2","kel1","kel2","lap1","lap2","
 "Analis Kredit":["ang2","pin1","pin2","tag1","tag2","set3"],
 "Marketing Lapangan":["ang1","ang2","pin1","tag1","tag2","set3"]},HAK={},hakJab="Akuntan";
 function hakOf(j){return HAK[j]?HAK[j]:(HAKDEF[j]||["set3"])}
-function boleh(id){if(id=="pin4")id="pin2";if(id=="lap7")id="lap4";if(id=="lap6"&&myCab())return false;if(id=="dash"||id=="apv"||ROLE=="Ketua (owner)")return true;if(id=="pin1"&&(ROLE=="Marketing Lapangan"||ROLE=="Akuntan"))return true;if(id=="pin3"&&(ROLE=="Administrasi"||LVL[ROLE]))return true;if(id=="sim0"||id=="kar2"||id=="set2"||id=="set4")return false;return hakOf(ROLE).indexOf(id)>=0}
-var OWNONLY={sim0:"khusus Ketua",kar2:"khusus Ketua",set2:"khusus Ketua",set4:"khusus Ketua"};
+function boleh(id){if(id=="pin4")id="pin2";if(id=="lap7")id="lap4";if(id=="lap6"&&myCab())return false;if(id=="dash"||id=="apv"||ROLE=="Ketua (owner)")return true;if(id=="pin1"&&(ROLE=="Marketing Lapangan"||ROLE=="Akuntan"))return true;if(id=="pin3"&&(ROLE=="Administrasi"||LVL[ROLE]))return true;if(id=="sim0"||id=="kar2"||id=="set2"||id=="set4"||id=="set6")return false;return hakOf(ROLE).indexOf(id)>=0}
+var OWNONLY={sim0:"khusus Ketua",kar2:"khusus Ketua",set2:"khusus Ketua",set4:"khusus Ketua",set6:"khusus Ketua"};
 function hakPage(){
   var own=ROLE=="Ketua (owner)",J=JAB.filter(function(j){return j!="Ketua (owner)"});if(J.indexOf(hakJab)<0)hakJab=J[0];
   var A=hakOf(hakJab),n=0;
@@ -2165,7 +2166,7 @@ function flush(){
    Setiap data yang berhasil disimpan ke server dibandingkan dengan isi lamanya, lalu dicatat ke koleksi "log"
    (satu dokumen per catatan): waktu, nama user, jabatan, panel yang dibuka, data apa, dan isian lama → baru.
    Catatan tidak bisa diubah atau dihapus dari aplikasi. */
-var LOGQ=[],LOGN=0,LOGKOL={mem:"Anggota",loan:"Pinjaman",pay:"Angsuran",tx:"Simpanan",bu:"Pengeluaran BU",kar:"Karyawan",aju:"Proposal / ajuan",cfg:"Pengaturan",doc:"Dokumen / foto",ktp:"Foto KTP",akun:"Akun login",masuk:"Masuk aplikasi"};
+var LOGQ=[],LOGN=0,LOGKOL={mem:"Anggota",loan:"Pinjaman",pay:"Angsuran",tx:"Simpanan",bu:"Pengeluaran BU",kar:"Karyawan",aju:"Proposal / ajuan",cfg:"Pengaturan",doc:"Dokumen / foto",ktp:"Foto KTP",akun:"Akun login",masuk:"Masuk aplikasi",cadangan:"Cadangan data"};
 var LOGCFG={MOD:"Modal KSP",REG:"Regulasi",WIL:"Daftar wilayah",HAK:"Hak akses",MUT:"Mutasi karyawan",CAB:"Kantor cabang",CABI:"Data kantor cabang"};
 var LOGF={no:"No.",nama:"Nama",nik:"NIK",hp:"No HP",jk:"Jenis kelamin",al:"Alamat",rt:"RT",rw:"RW",kl:"Desa",kc:"Kecamatan",kb:"Kabupaten",cab:"Cabang",tg:"Tanggal",jml:"Jumlah",denda:"Denda",ket:"Keterangan",jenis:"Jenis",tipe:"Masuk/keluar",pokok:"Realisasi pinjaman",tenor:"Jangka waktu",ang:"Angsuran",bunga:"Bunga",tot:"Total pengembalian",mkt:"Marketing",model:"Jenis pinjaman",jab:"Jabatan",aktif:"Aktif",tm:"Tanggal masuk",st:"Status",kol:"Kolektibilitas",met:"Metode",id:"No.",user:"Username",oleh:"Petugas",at:"Waktu",ap:"Persetujuan",aps:"Riwayat persetujuan",d:"Isian ajuan",lv:"Tahap persetujuan",pt:"Pemutihan",jam:"Jaminan",imp:"Data impor"};
 function logVal(v){if(v==null||v==="")return "(kosong)";if(typeof v=="boolean")return v?"Ya":"Tidak";if(typeof v=="number")return Math.abs(v)>=1000?v.toLocaleString("id-ID"):String(v);if(typeof v=="object")return Array.isArray(v)?v.length+" baris":"(rincian)";var s=String(v);if(/^data:/.test(s))return "(gambar)";return s.length>70?s.slice(0,67)+"...":s}
@@ -2772,10 +2773,12 @@ function page(){
     h+=cabPage();
   }else if(cur=="set5"){
     h+=logHTML();
+  }else if(cur=="set6"){
+    h+=cdgHTML();
   }else{
     h+='<div class="panel"><div class="empty"><b>Halaman ini dibuat di tahap berikutnya</b>Kirim rincian isi halaman '+esc(t)+" dan kita tambahkan bertahap.</div></div>";
   }
-  $("#view").innerHTML=h;if(cur=="pmt1"||cur=="pmt2")bindPmt();if(cur=="ang1"||cur=="ang2"){if($("#mform"))bindForm();if($("#anglist"))bindAng2();bindBuku()}if(cur=="sim1")bindSimTrans();if(cur=="pin1")bindPin();if(cur=="pin2")bindEd();if(cur=="pin3"){bindReal();bindRpf();bindPin()}if(cur=="pin4")bindEd();if(cur=="set2"){bindRgp();bindRs();bindReg();bindGajiReg();bindApv();bindPwa()}if(cur=="set4")bindCab();if(cur=="set5")bindLog();if(cur=="lap5")bindGaji();if(cur=="lap4"||cur=="lap7")bindHK();if(cur=="kar1")bindForm(true);if(cur=="kar2")bindHak();if(cur=="kar3")bindMut();if(cur=="tag1")bindTag();if(cur=="tag2")bindTag2();if(cur=="kel1")bindBu();if(cur=="lap1"||cur=="lap2"||cur=="lap3")bindLap();
+  $("#view").innerHTML=h;if(cur=="pmt1"||cur=="pmt2")bindPmt();if(cur=="ang1"||cur=="ang2"){if($("#mform"))bindForm();if($("#anglist"))bindAng2();bindBuku()}if(cur=="sim1")bindSimTrans();if(cur=="pin1")bindPin();if(cur=="pin2")bindEd();if(cur=="pin3"){bindReal();bindRpf();bindPin()}if(cur=="pin4")bindEd();if(cur=="set2"){bindRgp();bindRs();bindReg();bindGajiReg();bindApv();bindPwa()}if(cur=="set4")bindCab();if(cur=="set5")bindLog();if(cur=="set6")bindCdg();if(cur=="lap5")bindGaji();if(cur=="lap4"||cur=="lap7")bindHK();if(cur=="kar1")bindForm(true);if(cur=="kar2")bindHak();if(cur=="kar3")bindMut();if(cur=="tag1")bindTag();if(cur=="tag2")bindTag2();if(cur=="kel1")bindBu();if(cur=="lap1"||cur=="lap2"||cur=="lap3")bindLap();
 }
 /* ===== Laporan perbandingan cabang (satu baris per cabang + total) ===== */
 function lapCabang(){var bl=today().slice(0,7),LC={};LOAN.forEach(function(l){LC[l.id]=l});
@@ -3466,6 +3469,89 @@ function bindPwa(){var f=$("#pwform");if(!f)return;
     var T={};[1,2,3,4,5].forEach(function(n){var v=$("#pw_tx"+n).value.trim();if(v&&v!=PWA_TX[n])T[n]=v});
     REG.pwa={on:$("#pw_on").value=="1",jam:jm,pre:P,k2:pwaNum($("#pw_k2").value).join(","),hr:H,kontak:$("#pw_kontak").value.trim(),kantor:$("#pw_kantor").value.trim(),libur:$("#pw_libur").value.trim(),tx:T};
     saveSoon();berhasil("Pengingat WA tersimpan",REG.pwa.on?"Aktif, mulai pukul "+String(jm).padStart(2,"0")+".00":"Tidak aktif");o.className="ok";o.textContent="Tersimpan."}}
+/* ===== Cadangan data (18 Des 2026, khusus Ketua) =====
+   Otomatis: tiap malam pukul 23.00 WIB Vercel Cron menjalankan api/cadangan.js, yang menyalin seluruh tabel docs + profiles
+   ke Supabase Storage (bucket pribadi "cadangan"). Perlu SUPABASE_SECRET_KEY di Vercel.
+   Panel Pengaturan > Cadangan data: daftar cadangan (Unduh / Pulihkan), Buat cadangan sekarang, Unduh semua data ke HP/PC
+   (langsung dari database, tanpa pengaturan apa pun), dan Pulihkan dari file. */
+var CDG={L:null,kunci:null,err:"",muat:0,msg:"",cls:"mutp",sibuk:0};
+function cdgApi(b){return strukToken().then(function(tok){return fetch(API_URL+"/api/cadangan",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+(tok||"")},body:JSON.stringify(b)})})
+  .then(function(r){return r.json().catch(function(){return {ok:false,error:"Server cadangan tidak menjawab (kode "+r.status+")"}})})}
+function cdgMuat(){if(CDG.muat)return;CDG.muat=1;CDG.err="";cdgApi({aksi:"daftar"}).then(function(j){CDG.kunci=j.kunci!==false;if(j.ok)CDG.L=j.L||[];else{CDG.L=[];if(j.kunci!==false)CDG.err=j.error||"Gagal memuat daftar cadangan"}})
+  .catch(function(){CDG.L=[];CDG.err="Tidak bisa menghubungi server cadangan. Periksa internet."}).then(function(){CDG.muat=0;if(cur=="set6")page()})}
+function cdgUk(n){n=+n||0;return n>=1048576?(n/1048576).toFixed(1).replace(".",",")+" MB":Math.max(1,Math.round(n/1024))+" KB"}
+function cdgNamaTgl(n){var m=/(\d{4}-\d{2}-\d{2})(?:_(\d{2})(\d{2}))?/.exec(n);if(!m)return n;return tgl(m[1])+(m[2]?" · "+m[2]+"."+m[3]:" · 23.00")}
+function cdgHTML(){if(!isOwner())return '<div class="panel"><div class="empty"><b>Khusus Ketua (owner)</b>Cadangan data hanya bisa dibuka Ketua.</div></div>';
+  if(CDG.L===null)cdgMuat();var L=CDG.L||[],akhir=L.filter(function(f){return f.jenis!="foto"})[0];
+  var s='<div class="panel" style="margin-bottom:14px"><div class="phead"><div><h3>Cadangan otomatis harian</h3><p>Setiap malam pukul 23.00 WIB semua data aplikasi (anggota, pinjaman, setoran, simpanan, pengeluaran, karyawan, regulasi, riwayat perubahan) disalin otomatis ke tempat penyimpanan terpisah. Disimpan 30 hari terakhir, ditambah cadangan tanggal 1 setiap bulan selama 1 tahun. Foto KTP dan dokumen dicadangkan terpisah setiap Sabtu malam (4 minggu terakhir).</p></div></div>';
+  if(CDG.L===null||CDG.muat)s+='<p class="mutp" style="margin:0">Memuat daftar cadangan...</p>';
+  else if(CDG.kunci===false)s+='<div style="border:2px solid #E0A800;background:#FFF8E1;border-radius:12px;padding:12px 14px"><b>Cadangan otomatis belum aktif.</b><p class="mutp" style="margin:6px 0 0">Perlu satu kunci rahasia dari Supabase yang dipasang di Vercel dengan nama <b>SUPABASE_SECRET_KEY</b>. Setelah dipasang, cadangan berjalan sendiri setiap malam. Sementara itu, tombol <b>Unduh semua data sekarang</b> di bawah tetap bisa dipakai.</p></div>';
+  else{s+=(CDG.err?'<p class="err" style="margin:0 0 10px">'+ex(CDG.err)+'</p>':'')+
+    '<p class="pwast'+(akhir?' ok':'')+'" style="margin:0 0 10px">'+(akhir?'Aktif · cadangan terakhir: <b>'+cdgNamaTgl(akhir.nama)+'</b> ('+(akhir.jenis=="harian"?"otomatis":"manual")+') · '+L.length+' cadangan tersimpan':'Aktif · belum ada cadangan. Cadangan pertama dibuat malam ini pukul 23.00 WIB, atau tekan Buat cadangan sekarang.')+'</p>'+
+    '<button class="btn" type="button" id="cdgbuat" style="max-width:280px;margin-bottom:12px"'+(CDG.sibuk?" disabled":"")+'>Buat cadangan sekarang</button>';
+    if(L.length)s+='<div class="tblw"><table class="tbl"><thead><tr><th>Tanggal cadangan</th><th>Jenis</th><th>Ukuran</th><th>Tindakan</th></tr></thead><tbody>'+L.map(function(f){
+      return '<tr><td>'+cdgNamaTgl(f.nama)+'</td><td>'+(f.jenis=="harian"?"Otomatis harian":f.jenis=="foto"?"Foto KTP & dokumen":"Manual")+(/sebelum-pulihkan/.test(f.nama)?" (sebelum pulihkan)":"")+'</td><td>'+cdgUk(f.ukuran)+'</td><td style="white-space:nowrap"><button class="lnk" type="button" data-cdgu="'+ex(f.nama)+'">Unduh</button> · <button class="lnk" type="button" data-cdgp="'+ex(f.nama)+'" style="color:#A12B3C">Pulihkan</button></td></tr>'}).join("")+'</tbody></table></div>'}
+  s+='<p class="'+CDG.cls+'" id="cdgmsg" style="margin:10px 0 0">'+ex(CDG.msg)+'</p></div>';
+  s+='<div class="panel" style="margin-bottom:14px"><div class="phead"><div><h3>Unduh semua data ke HP/PC</h3><p>Menyimpan satu file berisi seluruh data aplikasi ke HP atau PC ini. Simpan juga di Google Drive atau flashdisk supaya ada salinan di luar server. Tidak perlu pengaturan apa pun.</p></div></div>'+
+    '<button class="btn ghost" type="button" id="cdgunduh" style="max-width:280px"'+(CDG.sibuk?" disabled":"")+'>Unduh semua data sekarang</button></div>';
+  s+='<div class="panel"><div class="phead"><div><h3>Pulihkan dari file</h3><p>Hanya dipakai bila data rusak atau terhapus. Semua data di aplikasi akan diganti dengan isi file cadangan (riwayat perubahan data tetap disimpan). Sebelum memulihkan, data saat ini dicadangkan dulu secara otomatis.</p></div></div>'+
+    '<label class="btn ghost" style="max-width:280px;display:inline-flex;justify-content:center;cursor:pointer">Pilih file cadangan<input type="file" id="cdgfile" accept=".json,.gz,application/json,application/gzip" hidden></label></div>';
+  return s}
+function cdgPesan(t,c){CDG.msg=t;CDG.cls=c||"mutp";var m=document.getElementById("cdgmsg");if(m){m.className=CDG.cls;m.textContent=t}}
+function cdgGunzip(buf){if(!window.DecompressionStream)return Promise.reject(new Error("Browser ini belum bisa membuka file .gz. Pakai Chrome terbaru."));
+  return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream("gzip"))).text()}
+function cdgSimpanFile(fn,teks){var blob=new Blob([teks],{type:"application/json"});
+  return (window.claude&&claude.use?claude.use("downloads"):Promise.resolve(null)).then(function(dl){if(dl)return dl.save({filename:fn,data:blob});
+    var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();a.remove()})}
+/* Baca seluruh isi database langsung dari Supabase (sesi login Ketua). */
+function cdgBacaDb(pesan){var out=[];function step(a){pesan&&pesan("Membaca data "+(a+1)+"...");return SB.from("docs").select("*").order("col",{ascending:true}).order("id",{ascending:true}).range(a,a+999).then(sbCek).then(function(r){var d=r.data||[];out.push.apply(out,d);return d.length>=1000?step(a+1000):out})}
+  return step(0).then(function(D){return SB.from("profiles").select("*").then(function(r){return r.data||[]}).catch(function(){return []}).then(function(P){
+    return {app:"ksp-hulusatria",versi:1,dibuat:new Date().toISOString(),jenis:"unduhan",oleh:ROLE,jumlah:D.length,docs:D,profiles:P}})})}
+function cdgNamaFile(ket){var t=new Date(),z=function(n){return String(n).padStart(2,"0")};return "Cadangan HS GROUP "+today()+" "+z(t.getHours())+z(t.getMinutes())+(ket?" "+ket:"")+".json"}
+function cdgUnduhSekarang(ket){return flush().then(function(){return cdgBacaDb(cdgPesan)}).then(function(o){if(!o.docs.length)throw new Error("Data kosong");var fn=cdgNamaFile(ket);return cdgSimpanFile(fn,JSON.stringify(o)).then(function(){return fn})})}
+function cdgAmbil(nama){return cdgApi({aksi:"ambil",nama:nama}).then(function(j){if(!j.ok)throw new Error(j.error||"Cadangan tidak bisa dibuka");return fetch(j.url)})
+  .then(function(r){if(!r.ok)throw new Error("File cadangan tidak bisa diambil (kode "+r.status+")");return r.arrayBuffer()}).then(cdgGunzip)}
+function cdgCekIsi(teks){var o;try{o=JSON.parse(teks)}catch(e){throw new Error("File bukan cadangan aplikasi KSP")}
+  if(!o||o.app!="ksp-hulusatria"||!Array.isArray(o.docs))throw new Error("File bukan cadangan aplikasi KSP");
+  var D=o.docs.filter(function(r){return r&&r.col&&r.id&&r.body!=null});if(!D.length)throw new Error("File cadangan kosong");o.docs=D;if(o.jenis!="harian"&&o.jenis!="manual"&&o.jenis!="foto")o.jenis="unduhan";return o}
+function cdgPulihkan(o,asal){
+  var n={};o.docs.forEach(function(r){n[r.col]=(n[r.col]||0)+1});
+  var FOTO=["ktp","doc"],cakup=function(c){return c!="log"&&(o.foto?FOTO.indexOf(c)>=0:o.jenis=="unduhan"||FOTO.indexOf(c)<0)};
+  var ket=(o.foto?"Isi: "+o.docs.length+" foto KTP & dokumen.\nHanya foto KTP & dokumen yang diganti, data lain tidak berubah.":"")+"\nTanggal cadangan: "+tglJam(o.dibuat)+(o.foto?"":"\nIsi: "+(n.mem||0)+" anggota, "+(n.loan||0)+" pinjaman, "+o.docs.length+" data seluruhnya.")+(o.foto||o.jenis=="unduhan"?"":"\nFoto KTP & dokumen tidak ikut diganti.");
+  var kt=prompt("PULIHKAN DATA dari "+asal+"\n\n"+ket+"\n\nSemua data di aplikasi akan diganti dengan isi cadangan ini. Data yang masuk SETELAH tanggal cadangan akan hilang (riwayat perubahan tetap ada). Data saat ini dicadangkan dulu.\n\nPastikan karyawan lain tidak sedang input data.\n\nKetik PULIHKAN untuk melanjutkan:");
+  if(kt==null)return;if(String(kt).trim().toUpperCase()!="PULIHKAN"){alert("Tidak diketik PULIHKAN. Pemulihan dibatalkan.");return}
+  CDG.sibuk=1;cdgPesan("Mencadangkan data saat ini dulu...");
+  // 1. Cadangan pengaman: di server bila aktif, bila tidak diunduh ke HP/PC.
+  flush().then(function(){return cdgApi({aksi:"buat",ket:"sebelum-pulihkan",foto:!!o.foto})}).then(function(j){if(j.ok)return "server";return cdgUnduhSekarang("sebelum pulihkan").then(function(){return "file"})},function(){return cdgUnduhSekarang("sebelum pulihkan").then(function(){return "file"})})
+  .then(function(){
+    // 2. Hentikan penyimpanan otomatis perangkat ini supaya data lama di layar tidak menimpa hasil pemulihan.
+    clearTimeout(saveT);flush=function(){return Promise.resolve()};saveSoon=function(){};
+    cdgPesan("Membaca data saat ini...");
+    var ada=[];function step(a){return SB.from("docs").select("col,id").order("col",{ascending:true}).order("id",{ascending:true}).range(a,a+999).then(sbCek).then(function(r){var d=r.data||[];ada.push.apply(ada,d);return d.length>=1000?step(a+1000):ada})}
+    return step(0)})
+  .then(function(ada){var B={};o.docs.forEach(function(r){B[r.col+"/"+r.id]=1});
+    var rows=o.docs.map(function(r){return {col:r.col,id:r.id,body:r.body}}),i=0;
+    function tulisB(){if(i>=rows.length)return Promise.resolve();var b=rows.slice(i,i+100);i+=100;cdgPesan("Memulihkan "+Math.min(i,rows.length)+" dari "+rows.length+" data...");return SB.from("docs").upsert(b,{onConflict:"col,id"}).then(sbCek).then(tulisB)}
+    // 3. Hapus data yang tidak ada di cadangan (kecuali riwayat perubahan data).
+    var H=ada.filter(function(r){return cakup(r.col)&&!(r.col=="cfg"&&r.id=="ver")&&!B[r.col+"/"+r.id]}),j=0;
+    function hapusB(){if(j>=H.length)return Promise.resolve();var r=H[j++];cdgPesan("Merapikan data "+j+" dari "+H.length+"...");return SB.from("docs").delete().eq("col",r.col).eq("id",r.id).then(sbCek).then(hapusB)}
+    return tulisB().then(hapusB).then(function(){return rows.length})})
+  .then(function(nr){try{logCatat("cadangan","Ubah",{nama:"Pemulihan data dari "+asal,jumlah:nr},null,"pulihkan")}catch(e){}
+    return SB.from("docs").upsert({col:"cfg",id:"ver",body:{k:"ver",t:Date.now()+"-pulih"}},{onConflict:"col,id"}).then(function(){return nr})})
+  .then(function(nr){cdgPesan(nr+" data berhasil dipulihkan. Aplikasi dimuat ulang...","ok");alert("Pemulihan selesai: "+nr+" data. Aplikasi akan dimuat ulang.");setTimeout(function(){location.reload()},800)})
+  .catch(function(e){CDG.sibuk=0;cdgPesan("Pemulihan gagal: "+((e&&e.message)||e)+". Muat ulang aplikasi lalu coba lagi.","err")})}
+function bindCdg(){var b=$("#cdgbuat");
+  if(b)b.onclick=function(){CDG.sibuk=1;b.disabled=true;cdgPesan("Membuat cadangan...");flush().then(function(){return cdgApi({aksi:"buat"})}).then(function(j){CDG.sibuk=0;if(!j.ok)throw new Error(j.error);cdgPesan("Cadangan dibuat: "+j.jumlah+" data ("+cdgUk(j.ukuran)+").","ok");CDG.L=null;page()})
+    .catch(function(e){CDG.sibuk=0;cdgPesan("Gagal membuat cadangan: "+((e&&e.message)||e),"err");b.disabled=false})};
+  var u=$("#cdgunduh");if(u)u.onclick=function(){u.disabled=true;cdgPesan("Menyiapkan file...");cdgUnduhSekarang().then(function(fn){cdgPesan("File tersimpan di folder Download: "+fn,"ok")},function(e){cdgPesan("Gagal mengunduh: "+((e&&e.message)||e),"err")}).then(function(){u.disabled=false})};
+  var f=$("#cdgfile");if(f)f.onchange=function(){var x=f.files[0];f.value="";if(!x)return;cdgPesan("Membaca file...");
+    x.arrayBuffer().then(function(buf){var v=new Uint8Array(buf.slice(0,2));return v[0]==31&&v[1]==139?cdgGunzip(buf):new TextDecoder().decode(buf)}).then(cdgCekIsi)
+    .then(function(o){cdgPesan("");cdgPulihkan(o,"file "+x.name)},function(e){cdgPesan((e&&e.message)||String(e),"err")})};
+  document.querySelectorAll("[data-cdgu]").forEach(function(a){a.onclick=function(){var nm=a.dataset.cdgu;cdgPesan("Mengunduh cadangan...");
+    cdgAmbil(nm).then(function(t){var fn="Cadangan HS GROUP "+nm.split("/")[1].replace(/\.json\.gz$/,"").replace("_"," ")+".json";return cdgSimpanFile(fn,t).then(function(){cdgPesan("File tersimpan di folder Download: "+fn,"ok")})})
+    .catch(function(e){cdgPesan("Gagal mengunduh: "+((e&&e.message)||e),"err")})}});
+  document.querySelectorAll("[data-cdgp]").forEach(function(a){a.onclick=function(){var nm=a.dataset.cdgp;cdgPesan("Mengambil cadangan "+cdgNamaTgl(nm)+"...");
+    cdgAmbil(nm).then(cdgCekIsi).then(function(o){cdgPesan("");cdgPulihkan(o,"cadangan "+cdgNamaTgl(nm))}).catch(function(e){cdgPesan("Gagal: "+((e&&e.message)||e),"err")})}})}
 </script>
 </body>
 </html>
