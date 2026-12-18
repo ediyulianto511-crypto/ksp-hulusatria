@@ -46,29 +46,37 @@ module.exports = async (req, res) => {
     });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) {
+      if (gkey) return gemini(gkey, String(b.image), mime, res); // Claude gagal: pakai Gemini sebagai cadangan
       const m = (j.error && j.error.message) || ("HTTP " + r.status);
       const saldo = /credit|balance|billing/i.test(m);
       return res.status(502).json({ ok: false, error: saldo ? "Saldo layanan pembaca KTP habis, isi ulang di console.anthropic.com" : r.status == 401 ? "Kunci ANTHROPIC_API_KEY salah" : "Layanan pembaca KTP menolak: " + m });
     }
     return kirimData(res, (j.content || []).map((c) => c.text || "").join(""));
   } catch (e) {
+    if (gkey) return gemini(gkey, String(b.image), mime, res);
     return res.status(502).json({ ok: false, error: "Tidak bisa menghubungi layanan pembaca KTP" });
   }
 };
 
-function kirimData(res, teks) {
+function ambilJson(teks) {
   const a = teks.indexOf("{"), z = teks.lastIndexOf("}");
-  let data = null;
-  try { data = JSON.parse(teks.slice(a, z + 1)); } catch (e) {}
+  try { return JSON.parse(teks.slice(a, z + 1)); } catch (e) { return null; }
+}
+
+function kirimData(res, teks) {
+  const data = ambilJson(teks);
   if (!data) return res.status(422).json({ ok: false, error: "KTP tidak terbaca, coba foto yang lebih jelas" });
   return res.status(200).json({ ok: true, data });
 }
 
 async function gemini(gkey, image, mime, res) {
-  // Coba beberapa nama model: kalau satu sudah dipensiunkan Google (404), pakai berikutnya.
-  const daftar = [process.env.KTP_GEMINI_MODEL, "gemini-flash-latest", "gemini-2.5-flash", "gemini-2.0-flash"].filter(Boolean);
-  let pesan = "";
+  // Coba beberapa model berurutan. Tiap model punya kuota gratis sendiri di Google, jadi kalau satu
+  // penuh (429), sibuk (503) atau sudah dipensiunkan (404), langsung pindah ke model berikutnya.
+  const daftar = [...new Set([process.env.KTP_GEMINI_MODEL, "gemini-2.5-flash", "gemini-flash-latest", "gemini-2.5-flash-lite", "gemini-flash-lite-latest", "gemini-2.0-flash"].filter(Boolean))];
+  let pesan = "", kuota = false, sibuk = false, tidakTerbaca = false;
+  const mulai = Date.now();
   for (const model of daftar) {
+    if (Date.now() - mulai > 45000) break; // jaga supaya tidak melewati batas waktu Vercel (60 detik)
     try {
       // Matikan mode "berpikir" supaya jawaban cepat; kalau model menolak opsi itu, ulangi tanpa opsi.
       const kirim = (cepat) => fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent", {
@@ -85,19 +93,30 @@ async function gemini(gkey, image, mime, res) {
         r = await kirim(false);
         j = await r.json().catch(() => ({}));
       }
+      if (r.status == 503 || r.status == 500) {
+        // Server Google sedang penuh: tunggu sebentar lalu coba sekali lagi di model yang sama.
+        await new Promise((ok) => setTimeout(ok, 1500));
+        r = await kirim(true);
+        j = await r.json().catch(() => ({}));
+      }
       if (r.ok) {
         const parts = (((j.candidates || [])[0] || {}).content || {}).parts || [];
-        return kirimData(res, parts.map((p) => p.text || "").join(""));
+        const data = ambilJson(parts.map((p) => p.text || "").join(""));
+        if (data) return res.status(200).json({ ok: true, data });
+        tidakTerbaca = true; continue;
       }
       const m = (j.error && j.error.message) || ("HTTP " + r.status);
-      if (r.status == 404) { pesan = m; continue; }
-      if (r.status == 429) return res.status(502).json({ ok: false, error: "Batas gratis pembaca KTP habis untuk sementara, coba lagi beberapa menit lagi" });
       if (/API key|API_KEY/i.test(m)) return res.status(502).json({ ok: false, error: "Kunci GEMINI_API_KEY ditolak Google (" + m.slice(0, 140) + ")" });
-      return res.status(502).json({ ok: false, error: "Layanan pembaca KTP menolak (" + r.status + "): " + m.slice(0, 160) });
+      if (r.status == 429) kuota = true;
+      else if (r.status >= 500) sibuk = true;
+      pesan = m;
     } catch (e) {
-      pesan = "Tidak bisa menghubungi layanan pembaca KTP";
+      sibuk = true; pesan = "Tidak bisa menghubungi layanan pembaca KTP";
     }
   }
+  if (tidakTerbaca) return res.status(422).json({ ok: false, error: "KTP tidak terbaca, coba foto yang lebih jelas" });
+  if (kuota) return res.status(502).json({ ok: false, error: "Batas gratis pembaca KTP hari ini sudah habis di semua model. Isi manual dulu, atau pasang kunci GOOGLE_VISION_KEY" });
+  if (sibuk) return res.status(502).json({ ok: false, error: "Server pembaca KTP Google sedang sibuk, coba lagi 1 menit lagi" });
   return res.status(502).json({ ok: false, error: "Model pembaca KTP tidak tersedia: " + pesan.slice(0, 160) });
 }
 
