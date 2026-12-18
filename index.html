@@ -2126,7 +2126,7 @@ var LOGCFG={MOD:"Modal KSP",REG:"Regulasi",WIL:"Daftar wilayah",HAK:"Hak akses",
 var LOGF={no:"No.",nama:"Nama",nik:"NIK",hp:"No HP",jk:"Jenis kelamin",al:"Alamat",rt:"RT",rw:"RW",kl:"Desa",kc:"Kecamatan",kb:"Kabupaten",cab:"Cabang",tg:"Tanggal",jml:"Jumlah",denda:"Denda",ket:"Keterangan",jenis:"Jenis",tipe:"Masuk/keluar",pokok:"Realisasi pinjaman",tenor:"Jangka waktu",ang:"Angsuran",bunga:"Bunga",tot:"Total pengembalian",mkt:"Marketing",model:"Jenis pinjaman",jab:"Jabatan",aktif:"Aktif",tm:"Tanggal masuk",st:"Status",kol:"Kolektibilitas",met:"Metode",id:"No.",user:"Username",oleh:"Petugas",at:"Waktu",ap:"Persetujuan",aps:"Riwayat persetujuan",d:"Isian ajuan",lv:"Tahap persetujuan",pt:"Pemutihan",jam:"Jaminan",imp:"Data impor"};
 function logVal(v){if(v==null||v==="")return "(kosong)";if(typeof v=="boolean")return v?"Ya":"Tidak";if(typeof v=="number")return Math.abs(v)>=1000?v.toLocaleString("id-ID"):String(v);if(typeof v=="object")return Array.isArray(v)?v.length+" baris":"(rincian)";var s=String(v);if(/^data:/.test(s))return "(gambar)";return s.length>70?s.slice(0,67)+"...":s}
 function logBeda(a,b){a=a||{};b=b||{};var K={},U=[];Object.keys(a).concat(Object.keys(b)).forEach(function(k){K[k]=1});
-  Object.keys(K).forEach(function(k){if(k=="q"||k=="dt"||k=="k")return;if(canon(a[k])!==canon(b[k]))U.push([LOGF[k]||k,logVal(a[k]),logVal(b[k])])});return U.slice(0,12)}
+  Object.keys(K).forEach(function(k){if(k=="q"||k=="dt"||k=="k"||k=="wa")return;if(canon(a[k])!==canon(b[k]))U.push([LOGF[k]||k,logVal(a[k]),logVal(b[k])])});return U.slice(0,12)}
 function logNama(c,x,k){x=x||{};if(c=="mem"||c=="kar")return (x.no||k)+" · "+(x.nama||"");if(c=="loan")return (x.id||k)+" · "+(x.nama||"");
   if(c=="aju"){var d=x.d||{};return (x.id||k)+" · "+(d.nama||x.nama||"")+(d.v?" · "+rp(+d.v||0):"")}
   if(c=="pay")return "Pinjaman "+k+" · "+(x.tg||"")+" · "+rp(+x.jml||0);if(c=="tx")return (x.jenis||"Simpanan")+" "+(x.tipe||"")+" · "+(x.no||"")+" "+(x.nama||"")+" · "+rp(+x.jml||0);
@@ -2135,14 +2135,16 @@ function logMenu(){var f=find(typeof cur=="undefined"?"":cur);return f[1]?f[1]+"
 function logBaru(c,aksi,data,ub,rid){var t=Date.now();return {k:"L"+t+"-"+SESID+"-"+(LOGN++),t:new Date(t).toISOString(),oleh:siapa(),jab:ROLE,hp:(PROF&&PROF.hp)||"",cab:(typeof myCab=="function"&&myCab())||"",menu:logMenu(),kol:c,rid:rid||"",aksi:aksi,data:data,ub:ub||[]}}
 function logAksi(o,n){return o==null?"Tambah":n==null?"Hapus":"Ubah"}
 /* Bandingkan isi dokumen lama (canon) dengan yang baru, hasilkan daftar catatan. */
+// Status kirim struk WA (wa) tidak dicatat di Riwayat perubahan supaya riwayat tidak penuh.
+function noWa(x){if(!x||typeof x!="object"||x.wa==null)return x;var y={};for(var k in x)if(k!="wa")y[k]=x[k];return y}
 function logDoc(path,oldC,nb){var c=path.split("/")[0],k=path.split("/")[1],ob=oldC?JSON.parse(oldC):null,R=[];if(c=="cfg"&&(k!="main"||!oldC))return R;
   if(c=="cfg"){ob=ob||{};nb=nb||{};Object.keys(LOGCFG).forEach(function(f){if(canon(ob[f])===canon(nb[f]))return;var U=[];
       if(ob[f]&&nb[f]&&typeof nb[f]=="object"&&!Array.isArray(nb[f]))U=logBeda(ob[f],nb[f]);else U=[[LOGCFG[f],logVal(ob[f]),logVal(nb[f])]];
       R.push(logBaru("cfg","Ubah",LOGCFG[f],U,f))});return R}
   if((ob&&ob.L)||(nb&&nb.L)){var id=function(x){return x.q!=null?"q"+x.q:x.id!=null?"i"+x.id:canon(x)},A={},B={};((ob&&ob.L)||[]).forEach(function(x){A[id(x)]=x});((nb&&nb.L)||[]).forEach(function(x){B[id(x)]=x});
-    Object.keys(A).concat(Object.keys(B).filter(function(i){return !A[i]})).forEach(function(i){var o=A[i],n=B[i];if(canon(o)===canon(n))return;var x=n||o;
+    Object.keys(A).concat(Object.keys(B).filter(function(i){return !A[i]})).forEach(function(i){var o=A[i],n=B[i];if(canon(noWa(o))===canon(noWa(n)))return;var x=n||o;
       R.push(logBaru(c,logAksi(o,n),logNama(c,x,k),o&&n?logBeda(o,n):[],c=="pay"?k:(x.no||x.id||k)))});return R}
-  var o=ob&&ob.v,n=nb&&nb.v,x=n||o;if(canon(o)===canon(n))return R;
+  var o=ob&&ob.v,n=nb&&nb.v,x=n||o;if(canon(noWa(o))===canon(noWa(n)))return R;
   R.push(logBaru(c,logAksi(o,n),logNama(c,x,k),o&&n?logBeda(o,n):[],k));return R}
 function logTulis(L){if(!L||!L.length||!DB)return;
   /* Perubahan massal (misalnya impor ratusan data) diringkas supaya catatan tidak membanjir. */
@@ -2665,7 +2667,7 @@ function page(){
     var yr=today().slice(0,4),RY=LOAN.filter(function(l){return !l.imp&&String(l.tg).slice(0,4)==yr&&cOk(l)}),SY=PAY.filter(function(p){return kasPay(p)&&String(p.tg).slice(0,4)==yr&&cOk(LC[p.id])}),BY=BU.filter(function(b){return String(b.tg).slice(0,4)==yr}),
       rY=RY.reduce(function(a,l){return a+(+l.pokok||0)},0),sY=SY.reduce(function(a,p){return a+(+p.jml||0)+(+p.denda||0)},0),
       Y=[["Realisasi pinjaman",RY.length+" pinjaman · "+uq(RY)+" anggota",rY],["Setoran angsuran",SY.length+" setoran masuk",sY],["Pengeluaran (BU)",(dashCab?"Semua cabang · ":"")+BY.length+" transaksi",buTotal(BY)]];
-    $("#view").innerHTML='<div class="dtop"><div class="dtl"><small>Selamat '+sapa()+', '+ex(ROLE)+'</small><b>Dashboard HS GROUP</b><span>'+tgl(today())+'</span></div><div class="dtb noprint"><button class="dtbtn" type="button" onclick="window.print()" title="Cetak laporan dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M7 14h10v7H7z"/></svg><span>Cetak</span></button>'+(ROLE=="Ketua (owner)"?'<button class="dtbtn" type="button" onclick="eksporXlsx(this)" title="Ekspor cadangan (Excel)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11M7 9.5l5 5 5-5M4 15v5h16v-5"/></svg><span>Ekspor</span></button>':"")+'<button class="dtbtn dts" type="button" id="ckbtn" aria-pressed="'+ckOpen+'" title="Simulasi pinjaman"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18H6zM9 7h6M9 11h1M12 11h1M15 11h0M9 15h1M12 15h1M9 18h1M12 18h1M15 14v4"/></svg><span>Simulasi</span></button></div></div>'+imporHTML()+'<div id="exmsg" class="mutp noprint" role="status"></div>'+(ckOpen?'<div style="margin-bottom:14px">'+cekHTML()+'</div>':"")+'<div class="panel">'+dshBulan(K,dashCab)+"</div>"+dshTahun(Y,dashCab)+dshBulat(rY,sY,dashCab)+apvNote()+tagHari(cOk)+trxHari(dashCab);
+    $("#view").innerHTML='<div class="dtop"><div class="dtl"><small>Selamat '+sapa()+', '+ex(ROLE)+'</small><b>Dashboard HS GROUP</b><span>'+tgl(today())+'</span></div><div class="dtb noprint"><button class="dtbtn" type="button" onclick="window.print()" title="Cetak laporan dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M7 14h10v7H7z"/></svg><span>Cetak</span></button>'+(ROLE=="Ketua (owner)"?'<button class="dtbtn" type="button" onclick="eksporXlsx(this)" title="Ekspor cadangan (Excel)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11M7 9.5l5 5 5-5M4 15v5h16v-5"/></svg><span>Ekspor</span></button>':"")+'<button class="dtbtn dts" type="button" id="ckbtn" aria-pressed="'+ckOpen+'" title="Simulasi pinjaman"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18H6zM9 7h6M9 11h1M12 11h1M15 11h0M9 15h1M12 15h1M9 18h1M12 18h1M15 14v4"/></svg><span>Simulasi</span></button></div></div>'+imporHTML()+strukGagalHTML(cOk)+'<div id="exmsg" class="mutp noprint" role="status"></div>'+(ckOpen?'<div style="margin-bottom:14px">'+cekHTML()+'</div>':"")+'<div class="panel">'+dshBulan(K,dashCab)+"</div>"+dshTahun(Y,dashCab)+dshBulat(rY,sY,dashCab)+apvNote()+tagHari(cOk)+trxHari(dashCab);
     $("#ckbtn").onclick=function(){ckOpen=!ckOpen;page()};var tb=$("#trxbtn");if(tb)tb.onclick=function(){trxAll=!trxAll;page()};cekBind();return;
   }
   var h="<h2>"+esc(t)+'</h2><p class="sub">'+esc(f[1])+"</p>";
@@ -3030,6 +3032,8 @@ mulaiSB();
 #strukBox button{display:block;width:100%;border:0;border-radius:12px;padding:13px;font-size:15.5px;font-weight:700;margin-bottom:8px;cursor:pointer}
 #strukCetak{background:#4A4446;color:#fff}
 #strukBagi{background:#6CC28F;color:#fff}
+#strukUlang{background:#25D366;color:#fff}
+#strukUlang[hidden]{display:none}
 #strukSimpan{background:var(--ma);color:#fff}
 #strukTutup{background:none;color:var(--mut)}
 </style>
@@ -3037,6 +3041,7 @@ mulaiSB();
   <h3 id="strukJ">Struk pembayaran</h3><p id="strukP"></p>
   <img id="strukImg" alt="Struk pembayaran">
   <button type="button" id="strukCetak">Cetak</button>
+  <button type="button" id="strukUlang" hidden>Coba kirim ulang</button>
   <button type="button" id="strukBagi">Kirim WA (manual)</button>
   <button type="button" id="strukSimpan">Simpan gambar</button>
   <button type="button" id="strukTutup">Tutup</button>
@@ -3121,7 +3126,7 @@ function strukGambar(d){
   return c;
 }
 var STRUK_LIHAT=null;
-function strukLihat(d,url,ket){STRUK_LIHAT={d:d,url:url};
+function strukLihat(d,url,ket,ulang){STRUK_LIHAT={d:d,url:url};var su=document.getElementById("strukUlang");su.hidden=!ulang;su.onclick=ulang?function(){document.getElementById("strukBg").hidden=true;ulang()}:null;
   document.getElementById("strukJ").textContent="Struk "+d.nama+" · "+rp(d.total);
   document.getElementById("strukP").textContent=ket;
   document.getElementById("strukImg").src=url;document.getElementById("strukBg").hidden=false}
@@ -3235,7 +3240,25 @@ document.addEventListener("click",function(e){var b=e.target.closest&&e.target.c
   fontSiap().then(function(){try{var c=kartuGambar(l);strukLihat({no:"Buku-Pinjaman-Anggota-"+l.id,nama:l.nama,total:sisaP(l)},pngCm(c.toDataURL("image/png"),BUKU_CM),"Buku pinjaman "+l.id+". Bisa dibagikan ke WA anggota atau disimpan. Saat dicetak, hanya data dan tabel angsuran yang tercetak.");STRUK_LIHAT.cetak=pngCm(kartuGambar(l,1).toDataURL("image/png"),BUKU_CM);
     document.getElementById("strukJ").textContent="Buku pinjaman · "+l.nama}catch(err){console.error(err)}})});
 // Tunggu huruf Noto Serif siap dulu supaya struk tidak tergambar dengan huruf cadangan.
-function strukWA(l,p){(typeof fontSiap=="function"?fontSiap():Promise.resolve()).then(function(){strukWA0(l,p)})}
+// Struk WA otomatis (perbaikan 18 Des 2026): status kirim dicatat di data (wa: p=proses, 1=terkirim, 0=gagal),
+// dicoba ulang otomatis sampai 3 kali, dan yang gagal tampil di Dashboard dengan tombol "Kirim ulang".
+function strukWA(l,p){if(p&&!/^Pelunasan top up/.test(p.ket||"")){var w={s:"p",at:jamNow()};if(p.cair)l.wa=w;else p.wa=w}
+  (typeof fontSiap=="function"?fontSiap():Promise.resolve()).then(function(){strukWA0(l,p)})}
+function strukCari(l,p){if(p.cair){var ns=l.sns||p.ns;return LOAN.filter(function(x){return x.id==l.id&&(!ns||!x.sns||x.sns==ns)})[0]||l}
+  return PAY.filter(function(x){return x.ns&&x.ns==p.ns})[0]||p}
+function strukTandai(l,p,ok,why){try{var o=strukCari(l,p);o.wa={s:ok?1:0,at:jamNow(),r:ok?"":String(why||"").slice(0,160),n:((o.wa&&o.wa.n)||0)+1};saveSoon();if(cur=="dash")page()}catch(e){}}
+function strukToken(baru){if(!(window.SB&&SB.auth))return Promise.resolve("");
+  return (baru?SB.auth.refreshSession():SB.auth.getSession()).then(function(r){return r.data&&r.data.session&&r.data.session.access_token}).catch(function(){return ""})}
+function strukKirim(hp,cap,d,img,coba){coba=coba||1;
+  var go=function(tok){var ac=window.AbortController?new AbortController():null,tt=ac&&setTimeout(function(){ac.abort()},45000);
+    return fetch("/api/kirim-struk",{method:"POST",signal:ac?ac.signal:undefined,headers:{"Content-Type":"application/json","Authorization":"Bearer "+(tok||"")},
+      body:JSON.stringify({target:hp,caption:cap,nama:"Struk-"+d.no+".png",image:img})})
+      .then(function(r){clearTimeout(tt);return r.json().catch(function(){return{}}).then(function(j){if(!r.ok||!j.ok){var e=new Error(j.error||("Server sibuk (kode "+r.status+")"));e.st=r.status;throw e}return j})},
+        function(e){clearTimeout(tt);throw new Error(e&&e.name=="AbortError"?"Server terlalu lama menjawab":"Internet putus / server tidak terjangkau")})};
+  return strukToken(coba>1).then(go).catch(function(e){
+    // Jangan ulang bila datanya memang salah (nomor/token Fonnte); selain itu coba lagi setelah 5 dan 15 detik.
+    if(coba>=3||e.st==400||/Token Fonnte belum/.test(e.message))throw e;
+    return new Promise(function(r){setTimeout(r,coba==1?5000:15000)}).then(function(){return strukKirim(hp,cap,d,img,coba+1)})})}
 function strukWA0(l,p){
   // Pelunasan lewat top up tidak dibuatkan kwitansi: sudah tercatat di Rincian pencairan pinjaman (user 3 Nov 2026).
   if(p&&/^Pelunasan top up/.test(p.ket||""))return;
@@ -3243,15 +3266,25 @@ function strukWA0(l,p){
     var d=strukData(l,p),hp=d.hp.replace(/[^0-9]/g,"").replace(/^0/,"62").replace(/^8/,"628");
     var cv=strukGambar(d),url=cv.toDataURL("image/png"),img=url.split(",")[1];
     if(!STRUK_AUTO){strukLihat(d,url,"Silakan bagikan struk ini ke WA anggota secara manual, atau simpan gambarnya.");return}
-    if(hp.length<9){strukLihat(d,url,"Nomor HP "+d.nama+" belum diisi di data anggota. Silakan bagikan struk secara manual.");return}
+    if(hp.length<9){strukTandai(l,p,false,"Nomor HP anggota belum diisi");strukLihat(d,url,"Nomor HP "+d.nama+" belum diisi di data anggota. Silakan bagikan struk secara manual.");return}
     var cap=(d.cair?(d.lalu?"Pinjaman top up "+d.pinjaman+" sudah dicairkan. Terima bersih "+rp(d.terima)+" setelah dipotong pelunasan pinjaman lalu"+(d.lunasi?" ("+d.lunasi+", sekarang LUNAS)":""):"Pinjaman "+d.pinjaman+" sudah dicairkan. Terima bersih "+rp(d.terima))+(d.cm?", diterimakan secara "+d.cm.toLowerCase()+(d.rk?" ke rekening "+d.rk.b+" "+d.rk.n+" a.n. "+d.rk.a:""):"")+". ":d.top?"Pinjaman lalu "+d.pinjaman+" sudah LUNAS melalui top up. ":d.lunas?"Pinjaman "+d.pinjaman+" sudah LUNAS. ":"Pembayaran "+d.ket.toLowerCase()+" "+d.pinjaman+" sudah kami terima. ")+(d.jam?"Waktu: "+tgl(d.tg)+" pukul "+d.jam+". ":"")+"Terima kasih, "+d.nama+". – KSP Hulusatria Madani";
-    var go=function(tok){return fetch("/api/kirim-struk",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+(tok||"")},
-      body:JSON.stringify({target:hp,caption:cap,nama:"Struk-"+d.no+".png",image:img})}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok||!j.ok)throw new Error(j.error||("HTTP "+r.status));return j})})};
-    var sesi=(window.SB&&SB.auth)?SB.auth.getSession().then(function(r){return r.data&&r.data.session&&r.data.session.access_token}):Promise.resolve("");
-    sesi.then(go).then(function(){strukInfo("Struk terkirim ke WA "+d.nama+" ("+d.hp+").")})
-      .catch(function(e){console.warn("Kirim struk:",e.message);strukLihat(d,url,"Struk belum terkirim otomatis ke WA ("+e.message+"). Silakan bagikan secara manual.")});
-  }catch(e){console.error(e)}
+    strukInfo("Mengirim struk ke WA "+d.nama+"...");
+    strukKirim(hp,cap,d,img).then(function(){strukTandai(l,p,true);strukInfo("Struk terkirim ke WA "+d.nama+" ("+d.hp+").")})
+      .catch(function(e){console.warn("Kirim struk:",e.message);strukTandai(l,p,false,e.message);strukLihat(d,url,"Struk belum terkirim otomatis ke WA ("+e.message+"). Sudah dicoba 3 kali. Tekan \"Coba kirim ulang\", atau bagikan secara manual.",function(){strukWA(l,p)})});
+  }catch(e){console.error(e);strukTandai(l,p,false,"Gambar struk gagal dibuat: "+((e&&e.message)||e))}
 }
+// Daftar struk WA yang gagal / tidak jelas terkirim (proses lebih dari 3 menit), untuk Dashboard.
+function strukGagal(cOk){var R=[],lama=function(w){return w&&(w.s===0||(w.s=="p"&&Date.now()-Date.parse(w.at||0)>180000))};
+  LOAN.forEach(function(l){if(lama(l.wa)&&cOk(l))R.push({l:l,p:{cair:1,tg:l.tg,ns:l.sns},w:l.wa,j:"Rincian pencairan pinjaman"})});
+  PAY.forEach(function(p){if(!lama(p.wa))return;var l=LOAN.filter(function(x){return x.id==p.id})[0];if(l&&cOk(l))R.push({l:l,p:p,w:p.wa,j:/^Pelunasan|lunas/i.test(p.ket||"")?"Kwitansi pelunasan":"Struk setoran angsuran"})});
+  return R.sort(function(a,b){return String(b.w.at||"")<String(a.w.at||"")?-1:1})}
+function strukGagalHTML(cOk){var R=strukGagal(cOk);STRUK_GAGAL=R;if(!R.length)return "";
+  return '<div class="panel" style="border-left:6px solid #C0392B"><div class="phead"><div><h3>Struk WA belum terkirim ('+R.length+')</h3><p>Struk ini gagal dikirim otomatis ke WA anggota. Tekan Kirim ulang, atau Abaikan bila sudah dikirim manual.</p></div></div><div class="tblw"><table><thead><tr><th>Waktu</th><th>Anggota</th><th>Struk</th><th>Alasan</th><th>Tindakan</th></tr></thead><tbody>'+
+    R.slice(0,30).map(function(x,i){var t=new Date(x.w.at||0);return '<tr><td>'+(isNaN(t)?"-":t.toLocaleString("id-ID",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"}))+'</td><td>'+ex(x.l.nama||"")+'<br><small>'+ex(x.l.id)+'</small></td><td>'+x.j+(x.p.ket&&!x.p.cair?'<br><small>'+ex(x.p.ket)+'</small>':'')+'</td><td>'+ex(x.w.s=="p"?"Tidak ada jawaban (aplikasi ditutup/internet putus?)":x.w.r||"-")+'</td><td style="white-space:nowrap"><button class="pbtn" type="button" data-wau="'+i+'" style="background:#25D366;color:#fff">Kirim ulang</button> <button class="pbtn" type="button" data-wax="'+i+'">Abaikan</button></td></tr>'}).join("")+'</tbody></table></div></div>'}
+var STRUK_GAGAL=[];
+document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-wau],[data-wax]");if(!b)return;var x=STRUK_GAGAL[+(b.dataset.wau!=null?b.dataset.wau:b.dataset.wax)];if(!x)return;
+  if(b.dataset.wax!=null){if(!confirm("Abaikan struk "+x.j.toLowerCase()+" "+x.l.nama+"? (misalnya sudah dikirim manual)"))return;var o=strukCari(x.l,x.p);o.wa={s:1,at:jamNow(),r:"Diabaikan · "+siapa()};saveSoon();page();return}
+  b.disabled=true;b.textContent="Mengirim...";strukWA(x.l,x.p)});
 </script>
 </body>
 </html>
