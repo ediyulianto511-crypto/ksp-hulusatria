@@ -1704,44 +1704,79 @@ function bukuRows(){var q=bukuQ.trim().toLowerCase();
     (n>60?'<tr><td colspan="4" class="mutp">Tampil 60 dari '+n+" anggota. Ketik nama anggota untuk mencari.</td></tr>":"")}
 function bukuPage(){
   return '<div class="panel"><div class="phead"><div><h3>Cetak buku</h3><p>'+(viewCab()?ex(viewCab()):"Semua cabang")+'</p></div><div class="acts noprint angcari" style="margin:0"><div class="field"><input id="bq" type="search" placeholder="Cari nama, nomor anggota, atau no. pinjaman..." autocomplete="off" aria-label="Cari anggota"></div></div></div>'+
-  '<div class="bkjns"><div><b>Buku tagihan</b><span>Dipegang marketing. Buku lipat dari atas ke bawah, lebar 20 cm, berisi pinjaman terbaru dan tabel setoran dengan kolom petugas.</span></div><div><b>Buku anggota</b><span>Dipegang anggota. Kertas F4, berisi 2 bagian: Pinjaman (pinjaman terbaru dengan tabel angsuran) dan Simpanan (semua simpanan masuk dan keluar dengan jenisnya: pokok, wajib, berjangka).</span></div></div>'+
+  '<div class="bkjns"><div><b>Buku tagihan</b><span>Dipegang marketing. Buku lipat dari atas ke bawah, lebar 20 cm, berisi pinjaman terbaru dan tabel setoran dengan kolom petugas.</span></div><div><b>Buku anggota</b><span>Dipegang anggota. Buku lipat seperti buku tabungan bank, 22 x 12 cm (dibuka 22 x 24 cm). Halaman 1 data anggota, halaman 2 ketentuan pinjaman, lalu Pinjaman ke-1 sampai ke-5: simpanan dan angsuran berjejer, 15 baris, dengan tanda tangan.</span></div></div>'+
   '<p class="mutp" style="margin:10px 0">Ketik nama atau nomor anggota untuk mencari.</p>'+
   '<div class="tblw"><table class="tbl"><thead><tr><th>Anggota</th><th>Pinjaman terbaru</th><th class="num">Saldo simpanan</th><th>Cetak</th></tr></thead><tbody id="bukubody">'+bukuRows()+"</tbody></table></div></div>"}
 function bindBuku(){var q=$("#bq");if(!q)return;q.value=bukuQ;q.oninput=function(){bukuQ=this.value;var b=$("#bukubody");if(b)b.innerHTML=bukuRows()}}
-/* Buku anggota (1 lembar F4) untuk dipegang anggota. Baris yang sudah dibayar terisi otomatis;
-   baris yang belum dibayar hanya bernomor, diisi tangan dan diparaf petugas saat anggota membayar. */
-function bukuAngHtml(no){var a=MEM.filter(function(d){return d.no==no})[0]||{no:no},l=pinAkhir(no),m=l?mdl(l):{},I=l?kartuData(l):[],per=m.hari==7?"minggu":m.hari==14?"2 minggu":"bulan";
-  var cb=memCab(a)||(l?loanCab(l):""),ci=(typeof CABI!="undefined"&&CABI[cb])||{},KR=typeof KAR!="undefined"?KAR:[];
-  var mo=KR.filter(function(k){return k.jab=="Manager Operasional"&&cabOf(k)==cb})[0],kep=ci.kep||(mo&&mo.nama)||"",mk=l?KR.filter(function(k){return k.no==l.mkt})[0]:null;
+/* Buku anggota (user 18 Des 2026): buku lipat seperti buku tabungan bank. Tertutup 22 x 12 cm, dibuka 22 x 24 cm
+   (lipatan di tengah, atas-bawah). Bukaan 1: atas = data anggota, bawah = ketentuan pinjaman.
+   Bukaan 2-3: halaman Pinjaman ke-1 sampai ke-5 (satu buku untuk 5 kali realisasi). Tiap halaman: Simpanan di kiri (70%)
+   dan Pinjaman di kanan (30%) berjejer, 15 baris, lalu kolom tanda tangan. Baris kosong diisi tangan dan diparaf petugas. */
+var BUKU_ANG="size:220mm 240mm;margin:0";
+function bukuAngHtml(no){var a=MEM.filter(function(d){return d.no==no})[0]||{no:no},N=15;
+  var LP=LOAN.filter(function(l){return l.no==no&&!l.pt}).slice().sort(function(x,y){return x.tg<y.tg?-1:x.tg>y.tg?1:0}),pl=+a.pjl||0;
+  var tot=pl+LP.length,bk=Math.max(1,Math.ceil(tot/5)),k0=(bk-1)*5; // buku ke-bk memuat pinjaman ke-(k0+1) s/d ke-(k0+5)
+  var l0=LP[LP.length-1],cb=memCab(a)||(l0?loanCab(l0):""),ci=(typeof CABI!="undefined"&&CABI[cb])||{},KR=typeof KAR!="undefined"?KAR:[];
+  var mo=KR.filter(function(k){return k.jab=="Manager Operasional"&&cabOf(k)==cb})[0],kep=ci.kep||(mo&&mo.nama)||"";
   var ma=getComputedStyle(document.documentElement).getPropertyValue("--ma").trim()||"#7A3E4B";
-  var tk=function(t){return t?new Date(t+"T00:00:00").toLocaleDateString("id-ID",{day:"2-digit",month:"short",year:"2-digit"}):""};
-  var al=ex([a.al,a.rt?"RT "+a.rt:"",a.rw?"RW "+a.rw:"",a.kl,a.kc].filter(Boolean).join(", ")||"-");
+  var tk=function(t){return t?new Date(t+"T00:00:00").toLocaleDateString("id-ID",{day:"2-digit",month:"2-digit",year:"2-digit"}):""};
+  var al=ex([a.al,a.rt?"RT "+a.rt:"",a.rw?"RW "+a.rw:"",a.kl,a.kc,a.kb].filter(Boolean).join(", ")||"-");
   var kv=function(k,v){return "<tr><td>"+k+"</td><td>: "+v+"</td></tr>"};
-  var n=I.length,dua=n>22,h1=dua?Math.ceil(n/2):n,min=dua?h1:Math.max(n,10);
-  var tabel=function(R,mulai){var rows=R.map(function(r){var ok=r.pd>0;return "<tr><td>"+r.ke+"</td><td>"+(ok?tk(r.tg):"")+"</td><td>"+(ok?tk(r.tb):"")+'</td><td class="n">'+(ok?fmtRp(r.pd):"")+'</td><td></td></tr>'}).join("");
-    for(var k=R.length;k<min;k++)rows+="<tr><td>&nbsp;</td><td></td><td></td><td></td><td></td></tr>";
-    return '<table class="tb"><thead><tr><th style="width:9%">Ke</th><th>Jatuh bayar</th><th>Tanggal bayar</th><th>Setoran (Rp)</th><th style="width:22%">Paraf petugas</th></tr></thead><tbody>'+rows+"</tbody></table>"};
-  var TS=TX.filter(function(t){return t.no==no}).slice().sort(function(x,y){return x.tg<y.tg?-1:x.tg>y.tg?1:(x.q||0)-(y.q||0)}),sd=0;
-  var simR=TS.map(function(t,i){var mk=t.tipe=="masuk";sd+=mk?t.jml:-t.jml;return "<tr><td>"+(i+1)+"</td><td>"+tk(t.tg)+'</td><td style="text-align:left">'+ex(String(t.jenis).replace(/^./,function(c){return c.toUpperCase()}))+'</td><td class="n">'+(mk?fmtRp(t.jml):"-")+'</td><td class="n">'+(mk?"-":fmtRp(t.jml))+'</td><td class="n">'+fmtRp(sd)+'</td><td style="text-align:left;font-size:10.5px">'+ex(t.ket||"")+"</td></tr>"}).join("");
-  for(var q2=TS.length;q2<Math.max(6,TS.length);q2++)simR+="<tr><td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>";
-  var simTbl='<div class="sek">B. SIMPANAN</div><table class="tb"><thead><tr><th style="width:6%">No</th><th style="width:12%">Tanggal</th><th>Jenis simpanan</th><th>Masuk (Rp)</th><th>Keluar (Rp)</th><th>Saldo (Rp)</th><th>Keterangan</th></tr></thead><tbody>'+simR+'</tbody></table><div style="text-align:right;margin-top:3px">Saldo simpanan: <b>'+rp(sd)+"</b></div>";
-  var tbl=!l?'<div class="sek">A. PINJAMAN</div><p style="margin:4px 0">Belum ada pinjaman.</p>':'<div class="sek">A. PINJAMAN</div>'+(dua?'<div class="dua">'+tabel(I.slice(0,h1))+tabel(I.slice(h1))+"</div>":tabel(I));
-  return '<style>.ba{font:12px/1.4 "Noto Serif",Georgia,serif;color:#111;max-width:720px;margin:0 auto}.ba table,.ba td,.ba th{background:none}.ba .kop{display:flex;align-items:center;gap:14px;border-bottom:3px double '+ma+';padding-bottom:8px}'+
-    '.ba .band{background:'+ma+';color:#fff;text-align:center;padding:7px;margin:10px 0 8px;border-radius:4px}.ba .band b{display:block;font-size:16px;letter-spacing:.12em}.ba .band span{font-size:11px;opacity:.9}'+
-    '.ba .g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.ba .bx{border:1px solid #cfc3c6;border-radius:6px;padding:6px 10px}.ba .bx h5{margin:0 0 4px;font-size:11.5px;letter-spacing:.08em;color:'+ma+'}.ba td,.ba th{font-size:inherit}.ba .kv{border-collapse:collapse;width:100%}.ba .kv td{border:0!important;padding:1.5px 0;vertical-align:top}.ba .kv td:first-child{width:44%;color:#555}'+
-    '.ba .sek{font-weight:700;letter-spacing:.08em;color:'+ma+';border-bottom:2px solid '+ma+';margin:10px 0 5px;padding-bottom:2px}.ba .rek{border:1px dashed '+ma+';border-radius:6px;text-align:center;padding:5px;margin:8px 0;font-size:12px}.ba .dua{display:grid;grid-template-columns:1fr 1fr;gap:10px}'+
-    '.ba .tb{width:100%;border-collapse:collapse;font-size:11.5px}.ba .tb th,.ba .tb td{border:1px solid #999!important;padding:3px 5px;text-align:center;height:19px}.ba .tb th{background:#f3e9eb!important;font-size:11px}.ba .tb tbody tr:nth-child(even) td{background:#faf6f4!important}.ba .tb .n{text-align:right}'+
-    '.ba ol{margin:3px 0;padding-left:18px;font-size:11px}.ba .ttd{display:grid;grid-template-columns:1fr 1fr;text-align:center;margin-top:10px}.ba .ttd div{height:62px}.ba .ft{text-align:center;font-size:11px;color:#555;border-top:1px solid #ddd;margin-top:8px;padding-top:5px}</style>'+
-  '<div class="kc ba f4fit"><div class="kop">'+kopLogo(58)+'<div style="flex:1;text-align:center;padding-right:86px"><div style="font-size:20px;font-weight:700;letter-spacing:.06em">KSP HULUSATRIA MADANI</div><div style="font-size:11px">Badan hukum No. 007233/BH/M.KUKM.2/I/2018 · PAD No. AHU-0004158.AH.01.28.TAHUN 2021</div><div style="font-size:11.5px">'+ex(ci.al||"Desa Medayu RT.01 RW.02, Kec. Wanadadi, Kab. Banjarnegara")+(ci.hp?" · HP "+ex(ci.hp):"")+"</div></div></div>"+
-  '<div class="band"><b>BUKU ANGGOTA</b><span>Pinjaman dan simpanan anggota · simpan dan tunjukkan setiap membayar</span></div>'+
-  '<div class="g2"><div class="bx"><h5>DATA ANGGOTA</h5><table class="kv">'+kv("Nama",'<b>'+ex(a.nama||"")+'</b>')+kv("No. anggota",ex(no))+kv("Alamat",al)+kv("No. HP",ex(a.hp||"-"))+kv("Kantor",ex(cb||"-"))+kv("Marketing",ex(mk?mk.nama:"-"))+"</table></div>"+
-  '<div class="bx"><h5>PINJAMAN TERBARU</h5>'+(!l?'<p style="margin:4px 0">Belum ada pinjaman.</p>':'<table class="kv">'+kv("No. pinjaman",'<b>'+ex(l.id)+'</b>')+kv("Jenis pinjaman","Pinjaman "+ex(m.n))+kv("Tanggal realisasi",tgl(l.tg))+kv("Realisasi pinjaman",rp(+l.pokok||0))+kv("Jangka waktu",l.tenor+(m.hari==7?" minggu":m.hari==14?" × 2 minggu":" bulan"))+kv("Angsuran",'<b>'+rp(+l.ang||0)+"</b> / "+per)+kv("Jumlah pengembalian",rp(tagih(l)))+kv("Status",sisaP(l)>0?"Berjalan":"Lunas")+"</table>")+"</div></div>"+
-  (typeof STRUK_REK=="string"&&STRUK_REK?'<div class="rek">Pembayaran hanya tunai ke petugas resmi atau transfer ke rekening KSP:<br><b>'+ex(STRUK_REK)+"</b></div>":"")+tbl+simTbl+
-  '<div class="bx" style="margin-top:8px"><h5>KETENTUAN</h5><ol><li>Bayar angsuran paling lambat pada tanggal jatuh bayar.</li>'+(l?'<li>Keterlambatan dikenakan denda '+String(dendaPct(l)).replace(".",",")+'% per hari dari angsuran yang belum dibayar. Setiap pembayaran dipakai untuk denda lebih dulu, baru angsuran.</li>':"")+'<li>Setiap setoran angsuran atau simpanan secara tunai wajib dicatat dan diparaf petugas pada buku ini. Struk resmi juga dikirim lewat WhatsApp.</li><li>Jangan membayar kepada orang yang tidak membawa kartu petugas KSP Hulusatria Madani.</li><li>Simpan buku ini baik-baik. Bila hilang, segera lapor ke kantor.</li></ol></div>'+
-  '<div class="ttd"><div>Kepala Cabang</div><div>Anggota</div><div style="height:auto"><b>'+(kep?ex(kep):"(.............................)")+"</b></div><div style=\"height:auto\"><b>"+ex(a.nama||"")+"</b></div></div>"+
-  '<div class="ft">Kantor buka Senin–Sabtu pukul 08.00–19.00 (Minggu dan hari libur tutup) · Konfirmasi: <b>0822-3484-1989</b> (WA/telepon)<br>Dicetak '+tgl(today())+" dari aplikasi KSP Hulusatria</div></div>"}
-function cetakBukuAng(no){cetakHtml(bukuAngHtml(no))}
-function pdfBukuAng(no){var a=MEM.filter(function(d){return d.no==no})[0]||{};kirimPdf(bukuAngHtml(no),"Buku anggota "+no+" "+(a.nama||""))}
+  var TS=TX.filter(function(t){return t.no==no}).slice().sort(function(x,y){return x.tg<y.tg?-1:x.tg>y.tg?1:(x.q||0)-(y.q||0)}),sd=0,R=[];
+  TS.forEach(function(t){var m2=t.tipe=="masuk";sd+=m2?t.jml:-t.jml;R.push({t:t,m:m2,s:sd})});
+  var dp=0;LP.forEach(function(l){var p=dendaPct(l);if(p)dp=p});
+  var css='<style>.bk{font-family:"Noto Serif",Georgia,serif;color:#111;width:220mm;margin:0 auto;-webkit-print-color-adjust:exact;print-color-adjust:exact}.bk td,.bk th{font-size:inherit;background:none}'+
+    '.bk .sp{width:220mm;height:240mm;page-break-after:always;break-after:page}.bk .sp:last-child{page-break-after:auto;break-after:auto}'+
+    '.bk .hl{width:220mm;height:120mm;box-sizing:border-box;padding:6mm 9mm 5mm;overflow:hidden;position:relative}.bk .hl:first-child{border-bottom:1px dashed #aaa}'+
+    '.bk .kop{display:flex;align-items:center;gap:10px;border-bottom:2px solid '+ma+';padding-bottom:4px}.bk .band{background:'+ma+';color:#fff;text-align:center;padding:4px;margin:7px 0;border-radius:3px;font-weight:700;letter-spacing:.15em;font-size:14px}'+
+    '.bk .bx{border:1px solid #cfc3c6;border-radius:5px;padding:4px 10px;font-size:11.5px}.bk .bx h5{margin:0 0 3px;font-size:10.5px;letter-spacing:.08em;color:'+ma+'}.bk .kv{border-collapse:collapse;width:100%}.bk .kv td{border:0!important;padding:1px 0;vertical-align:top}.bk .kv td:first-child{width:22%;color:#555}'+
+    '.bk .rek{text-align:center;font-size:10.5px;margin:6px 0 0}.bk .ft{position:absolute;left:9mm;right:9mm;bottom:4mm;text-align:center;font-size:9px;color:#666}'+
+    '.bk .jd{text-align:center;font-weight:700;letter-spacing:.12em;color:'+ma+';font-size:13px;border-bottom:2px solid '+ma+';padding-bottom:3px;margin-bottom:5px}.bk ol{margin:0;padding-left:16px;font-size:10.3px;line-height:1.42;text-align:justify}'+
+    '.bk .ph{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid '+ma+';padding-bottom:2px;margin-bottom:3px;font-size:9.5px}.bk .ph b.k{font-size:12.5px;letter-spacing:.08em;color:'+ma+'}'+
+    '.bk .bw{display:grid;grid-template-columns:70fr 30fr;gap:3mm}.bk .sek{font-weight:700;font-size:9.5px;letter-spacing:.08em;color:'+ma+';margin:0 0 1px}'+
+    '.bk .tb{width:100%;border-collapse:collapse;font-size:9px;table-layout:fixed}.bk .tb th,.bk .tb td{border:1px solid #999!important;padding:0 3px;text-align:center;height:4.75mm;white-space:nowrap;overflow:hidden}.bk .tb th{background:#f3e9eb!important;font-size:8.5px;height:5mm}.bk .tb tbody tr:nth-child(even) td{background:#faf6f4!important}.bk .tb .n{text-align:right}.bk .tb .l{text-align:left}.bk .tb .k{font-size:8px}'+
+    '.bk .ttd{display:grid;grid-template-columns:1fr 1fr 1fr;text-align:center;font-size:9.5px;margin-top:2mm}.bk .ttd>div{height:14mm;display:flex;flex-direction:column;justify-content:space-between}'+
+    '@media print{.bk .hl:first-child{border-bottom:0}}</style>';
+  var kop='<div class="kop">'+kopLogo(44)+'<div style="flex:1;text-align:center;padding-right:72px"><div style="font-size:17px;font-weight:700;letter-spacing:.06em">KSP HULUSATRIA MADANI</div><div style="font-size:9px">Badan hukum No. 007233/BH/M.KUKM.2/I/2018 · PAD No. AHU-0004158.AH.01.28.TAHUN 2021</div><div style="font-size:10px">'+ex(ci.al||"Desa Medayu RT.01 RW.02, Kec. Wanadadi, Kab. Banjarnegara")+(ci.hp?" · HP "+ex(ci.hp):"")+"</div></div></div>";
+  var ft='<div class="ft">Kantor buka Senin–Sabtu 08.00–19.00 (Minggu dan hari libur tutup) · Konfirmasi: <b>0822-3484-1989</b> (WA/telepon)</div>';
+  // Bukaan 1 atas: data anggota.
+  var h1='<div class="hl">'+kop+'<div class="band">BUKU ANGGOTA</div><div class="bx"><h5>DATA ANGGOTA</h5><table class="kv">'+kv("Nama",'<b>'+ex(a.nama||"")+'</b>')+kv("No. anggota",'<b>'+ex(no)+'</b>')+kv("NIK",ex(a.nik||"-"))+kv("Alamat",al)+kv("No. HP / WA",ex(a.hp||"-"))+kv("Kantor",ex(cb||"-"))+kv("Tanggal masuk",a.dt?tgl(new Date(a.dt).toISOString().slice(0,10)):"-")+kv("Nomor buku","Buku ke-"+bk+" (pinjaman ke-"+(k0+1)+" s/d ke-"+(k0+5)+")")+"</table></div>"+
+    (typeof STRUK_REK=="string"&&STRUK_REK?'<div class="rek">Rekening resmi KSP: <b>'+ex(STRUK_REK)+"</b></div>":"")+ft+"</div>";
+  // Bukaan 1 bawah: ketentuan pinjaman.
+  var h2='<div class="hl"><div class="jd">KETENTUAN PINJAMAN</div><ol>'+
+    "<li>Buku ini milik anggota dan wajib dibawa atau ditunjukkan setiap membayar angsuran maupun setor simpanan.</li>"+
+    "<li>Satu buku dipakai untuk 5 kali realisasi pinjaman (pinjaman ke-1 sampai ke-5). Setelah penuh, anggota mendapat buku baru.</li>"+
+    "<li>Angsuran dibayar paling lambat pada tanggal jatuh bayar sesuai jenis pinjaman (mingguan, dua mingguan, atau bulanan).</li>"+
+    "<li>Keterlambatan dikenakan denda "+(dp?String(dp).replace(".",",")+"% ":"")+"per hari dari angsuran yang belum dibayar. Setiap pembayaran dipakai untuk membayar denda lebih dulu, baru angsuran.</li>"+
+    "<li>Pembayaran hanya tunai kepada petugas resmi KSP yang membawa kartu petugas, atau transfer ke rekening resmi KSP. Struk resmi dikirim lewat WhatsApp.</li>"+
+    "<li>Setiap setoran tunai wajib dicatat dan diparaf petugas di buku ini. Setoran tanpa paraf petugas tidak diakui.</li>"+
+    "<li>Pinjaman baru (top up) dapat diajukan bila sisa pinjaman sesuai ketentuan KSP dan kolektibilitas anggota lancar.</li>"+
+    "<li>Saat pinjaman dilunasi tanpa pinjaman baru (close), simpanan anggota dapat dipakai untuk mengurangi saldo pelunasan.</li>"+
+    "<li>Jaminan (bila ada) disimpan di kantor KSP dan dikembalikan setelah pinjaman lunas.</li>"+
+    "<li>Bila buku hilang atau rusak, segera lapor ke kantor untuk dibuatkan buku pengganti. Catatan resmi tetap mengikuti data di sistem KSP.</li>"+
+    "</ol>"+ft+"</div>";
+  // Halaman pinjaman ke-k: Simpanan (kiri 70%) dan Pinjaman (kanan 30%), 15 baris, lalu tanda tangan.
+  var hal=function(k){var l=k>pl?LP[k-pl-1]:null,nx=k-pl<LP.length?LP[k-pl]:null,m=l?mdl(l):null;
+    var I=l?kartuData(l):[],ln=I.filter(function(r){return r.pd>0}).length,p0=Math.min(Math.floor(ln/N)*N,Math.max(0,Math.floor((I.length-1)/N)*N)),PR="";
+    for(var j=0;j<N;j++){var x=I[p0+j];PR+=x?"<tr><td>"+x.ke+"</td><td>"+(x.pd>0?tk(x.tb):"")+'</td><td class="n">'+(x.pd>0?fmtRp(x.pd):"")+"</td><td></td></tr>":"<tr><td>"+(l?"":"&nbsp;")+"</td><td></td><td></td><td></td></tr>"}
+    // Simpanan di halaman ini: transaksi sejak realisasi pinjaman ini sampai sebelum pinjaman berikutnya (pinjaman pertama ikut transaksi sebelumnya).
+    var S=l?R.filter(function(r){return (k==Math.max(pl+1,k0+1)&&k==pl+1||r.t.tg>=l.tg)&&(!nx||r.t.tg<nx.tg)}):[];if(S.length>N)S=S.slice(S.length-N);
+    var SR="";for(var i=0;i<N;i++){var r=S[i];SR+=r?"<tr><td>"+tk(r.t.tg)+'</td><td class="l">'+ex(String(r.t.jenis).replace(/^Simpanan /i,"").replace(/^./,function(c){return c.toUpperCase()}))+'</td><td class="n">'+(r.m?fmtRp(r.t.jml):"")+'</td><td class="n">'+(r.m?"":fmtRp(r.t.jml))+'</td><td class="n">'+fmtRp(r.s)+'</td><td class="l k">'+ex(r.t.ket||"")+"</td><td></td></tr>":"<tr><td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>"}
+    return '<div class="hl"><div class="ph"><b class="k">PINJAMAN KE-'+k+"</b><span>"+(l?"<b>"+ex(l.id)+"</b> · "+ex(m.n)+" · realisasi "+tgl(l.tg)+" · <b>"+rp(+l.pokok||0)+"</b> · "+l.tenor+" × "+rp(+l.ang||0):"No. ............ · Jenis ............ · Tgl realisasi ............ · Rp ............ · ...... × Rp ............")+"</span></div>"+
+      '<div class="bw"><div><div class="sek">SIMPANAN</div><table class="tb"><colgroup><col style="width:11%"><col style="width:12%"><col style="width:13%"><col style="width:12%"><col style="width:14%"><col><col style="width:9%"></colgroup><thead><tr><th>Tanggal</th><th>Jenis</th><th>Masuk</th><th>Keluar</th><th>Saldo</th><th>Keterangan</th><th>Paraf</th></tr></thead><tbody>'+SR+"</tbody></table></div>"+
+      '<div><div class="sek">ANGSURAN</div><table class="tb"><colgroup><col style="width:15%"><col style="width:30%"><col style="width:32%"><col></colgroup><thead><tr><th>Ke</th><th>Tanggal</th><th>Setoran</th><th>Paraf</th></tr></thead><tbody>'+PR+"</tbody></table></div></div>"+
+      '<div class="ttd"><div><span>Kepala Cabang</span><b>'+(kep?ex(kep):"(....................)")+"</b></div><div><span>Petugas / Marketing</span><b>(....................)</b></div><div><span>Anggota</span><b>"+ex(a.nama||"")+"</b></div></div></div>"};
+  var H=[h1,h2];for(var k=k0+1;k<=k0+5;k++)H.push(hal(k));H.push('<div class="hl"><div class="jd">CATATAN</div>'+ft+"</div>");
+  var out="";for(var q=0;q<H.length;q+=2)out+='<div class="sp">'+H[q]+H[q+1]+"</div>";
+  return css+'<div class="kc bk">'+out+"</div>"}
+function cetakBukuAng(no){cetakHtml(bukuAngHtml(no),BUKU_ANG)}
+// PDF ukuran buku dibuka (22 x 24 cm) untuk dikirim lewat WA.
+function pdfBukuAng(no){var a=MEM.filter(function(d){return d.no==no})[0]||{},fn=("Buku anggota "+no+" "+(a.nama||"")).replace(/[\\/:*?"<>|]+/g,"-").trim()+".pdf";
+  h2pLoad().then(function(h2p){var o=document.createElement("div");o.style.cssText="position:fixed;left:-10000px;top:0;background:#fff";o.innerHTML=bukuAngHtml(no);document.body.appendChild(o);
+    return h2p().set({margin:0,image:{type:"jpeg",quality:0.95},html2canvas:{scale:2,backgroundColor:"#fff"},jsPDF:{unit:"mm",format:[220,240],orientation:"portrait"}}).from(o.querySelector(".bk")).outputPdf("blob").then(function(b){o.remove();
+      var f=new File([b],fn,{type:"application/pdf"});if(navigator.canShare&&navigator.canShare({files:[f]}))return navigator.share({files:[f],title:fn}).catch(function(){});
+      var x=document.createElement("a");x.href=URL.createObjectURL(b);x.download=fn;document.body.appendChild(x);x.click();setTimeout(function(){URL.revokeObjectURL(x.href);x.remove()},3000);
+      if(typeof berhasil=="function")berhasil("PDF tersimpan",fn+" ada di folder Unduhan, siap dikirim lewat WA.")},function(e){o.remove();throw e})}).catch(function(){alert("PDF gagal dibuat. Periksa internet lalu coba lagi.")})}
 function angSegar(){var w=$("#anglist");if(w){w.innerHTML=listHTML();bindAng2()}var s=document.querySelector("#view .sub");if(s&&(cur=="ang1"||cur=="ang2"))s.textContent=memV().length+" anggota terdaftar"}
 function angRpLebar(){var w=$("#angw");if(!w)return;document.querySelectorAll("#angw .angrp").forEach(function(e){e.style.width=Math.max(240,w.clientWidth-28)+"px"})}
 // Rekening pencairan: isi otomatis dari data anggota (hijau = terisi otomatis, masih bisa diubah).
