@@ -1987,7 +1987,7 @@ function bindForm(kar){
   else if(/^https?:/.test(location.protocol)){lim={images:{maxInputBytes:3500000}};smp={json:function(q,o){var img=o.images[0];
     return new Promise(function(ok,no){var fr=new FileReader();fr.onload=function(){ok(String(fr.result).split(",")[1])};fr.onerror=no;fr.readAsDataURL(img)}).then(function(b64){
       var sesi=(window.SB&&SB.auth)?SB.auth.getSession().then(function(r){return r.data&&r.data.session&&r.data.session.access_token}):Promise.resolve("");
-      return sesi.then(function(tok){return fetch("/api/baca-ktp",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+(tok||"")},body:JSON.stringify({image:b64,mime:img.type||(/hei[cf]$/i.test(img.name||"")?"image/heic":"image/jpeg")})})})
+      return sesi.then(function(tok){return fetch(API_URL+"/api/baca-ktp",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+(tok||"")},body:JSON.stringify({image:b64,mime:img.type||(/hei[cf]$/i.test(img.name||"")?"image/heic":"image/jpeg")})})})
     }).then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok||!j.ok){var e=new Error(j.error||("HTTP "+r.status));e.pesan=j.error;throw e}return j.data})})}};smpReady=Promise.resolve(smp)}
   function bacaKtp(){
     var b=$("#ocr"),m=$("#ocrmsg");if(!ktpFile||busy)return;
@@ -3052,6 +3052,9 @@ var STRUK_REK="BRI · No. Rek 0004-01-002422-30-7 · a.n. KSP Hulusatria Madani"
 // Model kepala struk: 9 = abu gelap + oranye, 4 = merah marun + pita judul.
 var STRUK_MODEL=4;
 // Kirim struk otomatis ke WA lewat Fonnte. Ubah ke true setelah Fonnte & nomor WA kantor siap.
+// Fungsi /api hanya ada di Vercel. Bila aplikasi dibuka dari alamat lain (mis. ksp.hulusatria36.co.id di GitHub Pages),
+// kiriman WA dan baca KTP tetap diarahkan ke server Vercel (sebelumnya gagal "kode 405").
+var API_URL=/\.vercel\.app$|^localhost$|^127\./.test(location.hostname)?"":"https://hs-group-eight.vercel.app";
 var STRUK_AUTO=true; // Fonnte + FONNTE_TOKEN sudah dipasang (3 Nov 2026)
 // Skala gambar: 1,75 x 720 = 1260 piksel, cukup tajam dicetak selebar 15-17 cm.
 var STRUK_S=1.75;
@@ -3251,7 +3254,7 @@ function strukToken(baru){if(!(window.SB&&SB.auth))return Promise.resolve("");
   return (baru?SB.auth.refreshSession():SB.auth.getSession()).then(function(r){return r.data&&r.data.session&&r.data.session.access_token}).catch(function(){return ""})}
 function strukKirim(hp,cap,d,img,coba){coba=coba||1;
   var go=function(tok){var ac=window.AbortController?new AbortController():null,tt=ac&&setTimeout(function(){ac.abort()},45000);
-    return fetch("/api/kirim-struk",{method:"POST",signal:ac?ac.signal:undefined,headers:{"Content-Type":"application/json","Authorization":"Bearer "+(tok||"")},
+    return fetch(API_URL+"/api/kirim-struk",{method:"POST",signal:ac?ac.signal:undefined,headers:{"Content-Type":"application/json","Authorization":"Bearer "+(tok||"")},
       body:JSON.stringify({target:hp,caption:cap,nama:"Struk-"+d.no+".png",image:img})})
       .then(function(r){clearTimeout(tt);return r.json().catch(function(){return{}}).then(function(j){if(!r.ok||!j.ok){var e=new Error(j.error||("Server sibuk (kode "+r.status+")"));e.st=r.status;throw e}return j})},
         function(e){clearTimeout(tt);throw new Error(e&&e.name=="AbortError"?"Server terlalu lama menjawab":"Internet putus / server tidak terjangkau")})};

@@ -4,6 +4,16 @@ const SUPABASE_URL = "https://tmepqhwuplutbnzlyihp.supabase.co";
 const SUPABASE_KEY = "sb_publishable_XaXeoIxoBGts7Gzjq_OA0Q_ap64Lzs3";
 
 module.exports = async (req, res) => {
+  // Izinkan dipanggil dari alamat aplikasi lain (GitHub Pages / domain sendiri). Tetap wajib login.
+  const asal = req.headers.origin || "";
+  if (/^https:\/\/(ksp\.hulusatria36\.co\.id|ediyulianto511-crypto\.github\.io|[a-z0-9-]+\.vercel\.app)$/.test(asal)) {
+    res.setHeader("Access-Control-Allow-Origin", asal);
+    res.setHeader("Vary", "Origin");
+    res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+    res.setHeader("Access-Control-Max-Age", "86400");
+  }
+  if (req.method === "OPTIONS") return res.status(204).end();
   if (req.method !== "POST") return res.status(405).json({ ok: false, error: "Metode tidak didukung" });
   const token = process.env.FONNTE_TOKEN;
   if (!token) return res.status(500).json({ ok: false, error: "Token Fonnte belum dipasang di Vercel" });
