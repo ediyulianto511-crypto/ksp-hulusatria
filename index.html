@@ -1920,7 +1920,7 @@ function bindBuku(){var q=$("#bq");if(!q)return;q.value=bukuQ;q.oninput=function
    Bukaan 2-3: halaman Pinjaman ke-1 sampai ke-5 (satu buku untuk 5 kali realisasi). Tiap halaman: Setoran angsuran di kiri (70%)
    dan Simpanan di kanan (30%, jumlah keluar diberi tanda minus) berjejer, 15 baris, lalu kolom tanda tangan. Baris kosong diisi tangan dan diparaf petugas. */
 var BUKU_ANG="size:220mm 240mm;margin:0";
-function bukuAngHtml(no){var a=MEM.filter(function(d){return d.no==no})[0]||{no:no},N=15;
+function bukuAngHtml(no,ktp){var a=MEM.filter(function(d){return d.no==no})[0]||{no:no},N=15;
   var LP=LOAN.filter(function(l){return l.no==no&&!l.pt}).slice().sort(function(x,y){return x.tg<y.tg?-1:x.tg>y.tg?1:0}),pl=+a.pjl||0;
   var tot=pl+LP.length,bk=Math.max(1,Math.ceil(tot/5)),k0=(bk-1)*5; // buku ke-bk memuat pinjaman ke-(k0+1) s/d ke-(k0+5)
   var l0=LP[LP.length-1],cb=memCab(a)||(l0?loanCab(l0):""),ci=(typeof CABI!="undefined"&&CABI[cb])||{},KR=typeof KAR!="undefined"?KAR:[];
@@ -1937,7 +1937,7 @@ function bukuAngHtml(no){var a=MEM.filter(function(d){return d.no==no})[0]||{no:
     '.bk .hl{width:220mm;height:120mm;box-sizing:border-box;padding:6mm 9mm 5mm;overflow:hidden;position:relative}.bk .hl:first-child{border-bottom:1px dashed #aaa}'+
     '.bk .kop{display:flex;align-items:center;gap:10px;border-bottom:2px solid '+ma+';padding-bottom:4px}.bk .band{background:'+ma+';color:#fff;text-align:center;padding:4px;margin:7px 0;border-radius:3px;font-weight:700;letter-spacing:.15em;font-size:14px}'+
     '.bk .bx{border:1px solid #cfc3c6;border-radius:5px;padding:4px 10px;font-size:11.5px}.bk .bx h5{margin:0 0 3px;font-size:10.5px;letter-spacing:.08em;color:'+ma+'}.bk .kv{border-collapse:collapse;width:100%}.bk .kv td{border:0!important;padding:1px 0;vertical-align:top}.bk .kv td:first-child{width:22%;color:#555}'+
-    '.bk .rek{text-align:center;font-size:10.5px;margin:6px 0 0}.bk .ft{position:absolute;left:9mm;right:9mm;bottom:4mm;text-align:center;font-size:9px;color:#666}'+
+    '.bk .dk{display:grid;grid-template-columns:1fr 76mm;gap:3mm;align-items:start}.bk .ktp{width:76mm;height:48mm;box-sizing:border-box;border:1px dashed #999;border-radius:3mm;overflow:hidden;display:flex;align-items:center;justify-content:center;text-align:center;font-size:10px;color:#888;background:#fff}.bk .ktp img{width:100%;height:100%;object-fit:cover;display:block}.bk .rek{text-align:center;font-size:10.5px;margin:6px 0 0}.bk .ft{position:absolute;left:9mm;right:9mm;bottom:4mm;text-align:center;font-size:9px;color:#666}'+
     '.bk .jd{text-align:center;font-weight:700;letter-spacing:.12em;color:'+ma+';font-size:13px;border-bottom:2px solid '+ma+';padding-bottom:3px;margin-bottom:5px}.bk ol{margin:0;padding-left:16px;font-size:10.3px;line-height:1.42;text-align:justify}'+
     '.bk .ph{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid '+ma+';padding-bottom:2px;margin-bottom:3px;font-size:9.5px}.bk .ph b.k{font-size:12.5px;letter-spacing:.08em;color:'+ma+'}'+
     '.bk .bw{display:grid;grid-template-columns:70fr 30fr;gap:3mm}.bk .sek{font-weight:700;font-size:9.5px;letter-spacing:.08em;color:'+ma+';margin:0 0 1px}'+
@@ -1947,7 +1947,9 @@ function bukuAngHtml(no){var a=MEM.filter(function(d){return d.no==no})[0]||{no:
   var kop='<div class="kop">'+kopLogo(44)+'<div style="flex:1;text-align:center;padding-right:72px"><div style="font-size:17px;font-weight:700;letter-spacing:.06em">KSP HULUSATRIA MADANI</div><div style="font-size:9px">Badan hukum No. 007233/BH/M.KUKM.2/I/2018 · PAD No. AHU-0004158.AH.01.28.TAHUN 2021</div><div style="font-size:10px">'+ex(ci.al||"Desa Medayu RT.01 RW.02, Kec. Wanadadi, Kab. Banjarnegara")+(ci.hp?" · HP "+ex(ci.hp):"")+"</div></div></div>";
   var ft='<div class="ft">Kantor buka Senin–Sabtu 08.00–19.00 (Minggu dan hari libur tutup) · Konfirmasi: <b>0822-3484-1989</b> (WA/telepon)</div>';
   // Bukaan 1 atas: data anggota.
-  var h1='<div class="hl">'+kop+'<div class="band">BUKU ANGGOTA</div><div class="bx"><h5>DATA ANGGOTA</h5><table class="kv">'+kv("Nama",'<b>'+ex(a.nama||"")+'</b>')+kv("No. anggota",'<b>'+ex(no)+'</b>')+kv("NIK",ex(a.nik||"-"))+kv("Alamat",al)+kv("No. HP / WA",ex(a.hp||"-"))+kv("Kantor",ex(cb||"-"))+(l0&&l0.mkt?kv("Marketing",ex(mktNama(l0.mkt))+(l0.rs&&l0.rs.n?" · Resort "+ex(rsTxt(l0.rs)):"")):"")+kv("Tanggal masuk",a.dt?tgl(new Date(a.dt).toISOString().slice(0,10)):"-")+kv("Nomor buku","Buku ke-"+bk+" (pinjaman ke-"+(k0+1)+" s/d ke-"+(k0+5)+")")+"</table></div>"+
+  var h1='<div class="hl">'+kop+'<div class="band">BUKU ANGGOTA</div><div class="dk"><div class="bx"><h5>DATA ANGGOTA</h5><table class="kv">'+kv("Nama",'<b>'+ex(a.nama||"")+'</b>')+kv("No. anggota",'<b>'+ex(no)+'</b>')+kv("NIK",ex(a.nik||"-"))+kv("Alamat",al)+kv("No. HP / WA",ex(a.hp||"-"))+kv("Kantor",ex(cb||"-"))+(l0&&l0.mkt?kv("Marketing",ex(mktNama(l0.mkt))+(l0.rs&&l0.rs.n?" · Resort "+ex(rsTxt(l0.rs)):"")):"")+kv("Tanggal masuk",a.dt?tgl(new Date(a.dt).toISOString().slice(0,10)):"-")+kv("Nomor buku","Buku ke-"+bk+" (pinjaman ke-"+(k0+1)+" s/d ke-"+(k0+5)+")")+"</table></div>"+
+    // Foto KTP anggota (user 18 Des 2026): dicetak bila sudah diunggah; bila belum, kotak untuk menempel fotokopi KTP.
+    '<div class="ktp">'+(ktp?'<img src="'+ktp+'" alt="KTP">':"<span>Tempel fotokopi KTP<br>di sini</span>")+"</div></div>"+
     (typeof STRUK_REK=="string"&&STRUK_REK?'<div class="rek">Rekening resmi KSP: <b>'+ex(STRUK_REK)+"</b></div>":"")+ft+"</div>";
   // Bukaan 1 bawah: ketentuan pinjaman.
   var h2='<div class="hl"><div class="jd">KETENTUAN PINJAMAN</div><ol>'+
@@ -1976,10 +1978,11 @@ function bukuAngHtml(no){var a=MEM.filter(function(d){return d.no==no})[0]||{no:
   var H=[h1,h2];for(var k=k0+1;k<=k0+5;k++)H.push(hal(k));H.push('<div class="hl"><div class="jd">CATATAN</div>'+ft+"</div>");
   var out="";for(var q=0;q<H.length;q+=2)out+='<div class="sp">'+H[q]+H[q+1]+"</div>";
   return css+'<div class="kc bk">'+out+"</div>"}
-function cetakBukuAng(no){cetakHtml(bukuAngHtml(no),BUKU_ANG)}
+function cetakBukuAng(no){ambilFoto(no,function(img){cetakHtml(bukuAngHtml(no,img),BUKU_ANG)})}
 // PDF ukuran buku dibuka (22 x 24 cm) untuk dikirim lewat WA.
-function pdfBukuAng(no){var a=MEM.filter(function(d){return d.no==no})[0]||{},fn=("Buku anggota "+no+" "+(a.nama||"")).replace(/[\\/:*?"<>|]+/g,"-").trim()+".pdf";
-  h2pLoad().then(function(h2p){var o=document.createElement("div");o.style.cssText="position:fixed;left:-10000px;top:0;background:#fff";o.innerHTML=bukuAngHtml(no);document.body.appendChild(o);
+function pdfBukuAng(no){ambilFoto(no,function(img){pdfBukuAng0(no,img)})}
+function pdfBukuAng0(no,img){var a=MEM.filter(function(d){return d.no==no})[0]||{},fn=("Buku anggota "+no+" "+(a.nama||"")).replace(/[\\/:*?"<>|]+/g,"-").trim()+".pdf";
+  h2pLoad().then(function(h2p){var o=document.createElement("div");o.style.cssText="position:fixed;left:-10000px;top:0;background:#fff";o.innerHTML=bukuAngHtml(no,img);document.body.appendChild(o);
     return h2p().set({margin:0,image:{type:"jpeg",quality:0.95},html2canvas:{scale:2,backgroundColor:"#fff"},jsPDF:{unit:"mm",format:[220,240],orientation:"portrait"}}).from(o.querySelector(".bk")).outputPdf("blob").then(function(b){o.remove();
       var f=new File([b],fn,{type:"application/pdf"});if(navigator.canShare&&navigator.canShare({files:[f]}))return navigator.share({files:[f],title:fn}).catch(function(){});
       var x=document.createElement("a");x.href=URL.createObjectURL(b);x.download=fn;document.body.appendChild(x);x.click();setTimeout(function(){URL.revokeObjectURL(x.href);x.remove()},3000);
