@@ -202,6 +202,7 @@ main{margin-left:248px;min-height:100vh}
 /* Tombol jenis pinjaman: warna dari kotak Dashboard */
 .mgrid .pbtn[data-model],.mgrid .pbtn[data-ck]{background:var(--mc);color:#fff;outline-color:var(--md)}
 .rsgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}.rscard{border:1px solid var(--line,#ddd);border-radius:10px;padding:10px 12px}.rsrow{display:grid;grid-template-columns:110px 1fr;align-items:center;gap:8px;padding:4px 0;margin:0}.rsrow span{font-weight:600}.rsrow input{width:100%;min-width:0}.rscard .rsrow:nth-child(2){border-bottom:1px solid var(--line,#ddd);padding-bottom:8px;margin-bottom:4px}
+.rgpick{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:14px}.rgbtn{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:14px 16px;border-radius:12px;border:2px solid #2F6DB5;background:#fff;color:#2F6DB5;cursor:pointer;font:inherit}.rgbtn small{color:var(--mut,#666);font-weight:400}.rgbtn[aria-pressed="true"]{background:#2F6DB5;color:#fff}.rgbtn[aria-pressed="true"] small{color:#e6eefa}
 .rl2{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}@media(max-width:700px){.rl2{grid-template-columns:1fr}}
 .kgrid{grid-template-columns:repeat(4,minmax(0,1fr))}.kgrid .pbtn{height:48px;color:#fff;background:var(--kc);opacity:.55}.kgrid .pbtn[aria-pressed="true"]{opacity:1}.kgrid .pbtn:nth-child(1){--kc:#55606B}.kgrid .pbtn:nth-child(2){--kc:#B8901E}.kgrid .pbtn:nth-child(3){--kc:#8C959E}.kgrid .pbtn:nth-child(4){--kc:#2F6DB5}
 .mgrid .pbtn[data-model="kk"],.mgrid .pbtn[data-ck="kk"]{--mc:#7A3E4B;--md:#5E2F3A}.mgrid .pbtn[data-model="mg"],.mgrid .pbtn[data-ck="mg"]{--mc:#D04B3B;--md:#B73F31}.mgrid .pbtn[data-model="dm"],.mgrid .pbtn[data-ck="dm"]{--mc:#3F9C55;--md:#33854A}.mgrid .pbtn[data-model="bl"],.mgrid .pbtn[data-ck="bl"]{--mc:#E08D1D;--md:#C67A17}.mgrid .pbtn[data-model="pg"],.mgrid .pbtn[data-ck="pg"]{--mc:#1F9FD0;--md:#1A89B4}
@@ -1610,6 +1611,10 @@ document.addEventListener("click",function(e){var b=e.target.closest&&e.target.c
   for(var i=PAY.length-1;i>=0;i--)if(PAY[i].ket==tk)PAY.splice(i,1);
   for(var j=TX.length-1;j>=0;j--)if(TX[j].ket==ket)TX.splice(j,1);LOAN.splice(LOAN.indexOf(l),1);if(edPJ==id)edPJ="";
   saveSoon();berhasil("Realisasi dibatalkan",id+" · "+l.nama);page()});
+/* Regulasi kerja dikelompokkan (Ketua 18-12-2026): pilih dulu kelompoknya, baru tampil aturan sejenis. Semua isian tetap ada di halaman (disembunyikan) supaya simpan tidak menghapus data. */
+var RGRP="",RGN=[["gaji","Pendapatan karyawan","Rumus penghasilan atau gaji karyawan"],["pin","Regulasi pinjaman","Jasa, potongan, ketentuan pinjaman, Daftar Resort"],["tib","Ketertiban karyawan","Peraturan ketertiban karyawan"]];
+function rgPilih(){return '<div class="rgpick">'+RGN.map(function(g){return '<button type="button" class="rgbtn" data-rgp="'+g[0]+'" aria-pressed="'+(RGRP==g[0])+'"><b>'+g[1]+'</b><small>'+g[2]+'</small></button>'}).join("")+'</div>'+(RGRP?"":'<p class="mutp" style="text-align:center">Pilih salah satu kelompok di atas.</p>')}
+function bindRgp(){document.querySelectorAll("[data-rgp]").forEach(function(b){b.onclick=function(){RGRP=RGRP==b.dataset.rgp?"":b.dataset.rgp;document.querySelectorAll("[data-rgp]").forEach(function(x){x.setAttribute("aria-pressed",x.dataset.rgp==RGRP)});document.querySelectorAll("[data-rgg]").forEach(function(x){x.hidden=x.dataset.rgg!=RGRP});var m=document.querySelector(".rgpick+.mutp");if(m)m.hidden=!!RGRP}})}
 function regPage(){
   var own=ROLE=="Ketua (owner)",dis=own?"":" disabled";
   var h='<form id="rform" novalidate>'+(own?"":'<div class="panel" style="margin-bottom:14px"><p class="mutp" style="margin:0">Regulasi pendapatan dan bunga hanya bisa diubah oleh Ketua (owner). Anda melihat aturan yang berlaku.</p></div>')+MKV.map(function(k){if(k=="mg")return katPanel(dis);var m=MODEL[k],T=(REG.m&&REG.m[k]&&REG.m[k].tier)||[],pw=POT[k].indexOf("wajib")>=0,d=RDEF[k];
@@ -2724,7 +2729,7 @@ function page(){
   }else if(cur=="lap6"){
     h+=lapCabang();
   }else if(cur=="set2"){
-    h+=regPage()+gajiRegHTML();
+    h+=rgPilih()+'<div data-rgg="gaji"'+(RGRP=="gaji"?"":" hidden")+'>'+gajiRegHTML()+'</div><div data-rgg="pin"'+(RGRP=="pin"?"":" hidden")+'>'+regPage()+'</div><div data-rgg="tib"'+(RGRP=="tib"?"":" hidden")+'><div class="panel"><div class="empty"><b>Belum ada peraturan ketertiban karyawan</b>Kirim isi peraturannya, nanti kita tambahkan di sini.</div></div></div>';
   }else if(cur=="set4"){
     h+=cabPage();
   }else if(cur=="set5"){
@@ -2732,7 +2737,7 @@ function page(){
   }else{
     h+='<div class="panel"><div class="empty"><b>Halaman ini dibuat di tahap berikutnya</b>Kirim rincian isi halaman '+esc(t)+" dan kita tambahkan bertahap.</div></div>";
   }
-  $("#view").innerHTML=h;if(cur=="pmt1"||cur=="pmt2")bindPmt();if(cur=="ang1"||cur=="ang2"){if($("#mform"))bindForm();if($("#anglist"))bindAng2();bindBuku()}if(cur=="sim1")bindSimTrans();if(cur=="pin1")bindPin();if(cur=="pin2")bindEd();if(cur=="pin3"){bindReal();bindRpf();bindPin()}if(cur=="pin4")bindEd();if(cur=="set2"){bindReg();bindGajiReg();bindApv()}if(cur=="set4")bindCab();if(cur=="set5")bindLog();if(cur=="lap5")bindGaji();if(cur=="lap4"||cur=="lap7")bindHK();if(cur=="kar1")bindForm(true);if(cur=="kar2")bindHak();if(cur=="kar3")bindMut();if(cur=="tag1")bindTag();if(cur=="tag2")bindTag2();if(cur=="kel1")bindBu();if(cur=="lap1"||cur=="lap2"||cur=="lap3")bindLap();
+  $("#view").innerHTML=h;if(cur=="pmt1"||cur=="pmt2")bindPmt();if(cur=="ang1"||cur=="ang2"){if($("#mform"))bindForm();if($("#anglist"))bindAng2();bindBuku()}if(cur=="sim1")bindSimTrans();if(cur=="pin1")bindPin();if(cur=="pin2")bindEd();if(cur=="pin3"){bindReal();bindRpf();bindPin()}if(cur=="pin4")bindEd();if(cur=="set2"){bindRgp();bindReg();bindGajiReg();bindApv()}if(cur=="set4")bindCab();if(cur=="set5")bindLog();if(cur=="lap5")bindGaji();if(cur=="lap4"||cur=="lap7")bindHK();if(cur=="kar1")bindForm(true);if(cur=="kar2")bindHak();if(cur=="kar3")bindMut();if(cur=="tag1")bindTag();if(cur=="tag2")bindTag2();if(cur=="kel1")bindBu();if(cur=="lap1"||cur=="lap2"||cur=="lap3")bindLap();
 }
 /* ===== Laporan perbandingan cabang (satu baris per cabang + total) ===== */
 function lapCabang(){var bl=today().slice(0,7),LC={};LOAN.forEach(function(l){LC[l.id]=l});
