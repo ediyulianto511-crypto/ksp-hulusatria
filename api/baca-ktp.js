@@ -1,6 +1,7 @@
 // Baca data KTP dari foto memakai AI.
 // Kunci disimpan di Vercel: Settings > Environment Variables.
-// ANTHROPIC_API_KEY (Claude, berbayar) dipakai lebih dulu bila ada; kalau tidak, GEMINI_API_KEY (Google, gratis).
+// Urutan: GOOGLE_VISION_KEY (Google Cloud Vision, berbayar) dipakai lebih dulu bila ada;
+// lalu ANTHROPIC_API_KEY (Claude); lalu GEMINI_API_KEY (Google, gratis).
 const SUPABASE_URL = "https://tmepqhwuplutbnzlyihp.supabase.co";
 const SUPABASE_KEY = "sb_publishable_XaXeoIxoBGts7Gzjq_OA0Q_ap64Lzs3";
 const PERINTAH = "Baca foto KTP Indonesia ini. Jawab HANYA dengan satu objek JSON tanpa teks lain, dengan kunci: nama, nik (16 angka), tempat_lahir, tanggal_lahir (format YYYY-MM-DD), jenis_kelamin (Laki-laki atau Perempuan), alamat (jalan atau dusun saja, tanpa RT/RW), rt (angka), rw (angka), kecamatan, kelurahan_desa, kabupaten (tulis lengkap, misalnya Kabupaten Bogor atau Kota Bandung), agama (Islam, Kristen, Katolik, Hindu, Buddha, atau Konghucu), status_perkawinan (Belum kawin, Kawin, Cerai hidup, atau Cerai mati), pekerjaan, kewarganegaraan (WNI atau WNA). Jika sebuah isian tidak terbaca atau gambar bukan KTP, isi string kosong. Jangan menebak.";
@@ -8,8 +9,8 @@ const PERINTAH = "Baca foto KTP Indonesia ini. Jawab HANYA dengan satu objek JSO
 module.exports = async (req, res) => {
   if (req.method !== "POST") return res.status(405).json({ ok: false, error: "Metode tidak didukung" });
   const bersih = (v) => String(v || "").trim().replace(/^["']|["']$/g, "");
-  const key = bersih(process.env.ANTHROPIC_API_KEY), gkey = bersih(process.env.GEMINI_API_KEY);
-  if (!key && !gkey) return res.status(500).json({ ok: false, error: "Kunci pembaca KTP (GEMINI_API_KEY) belum dipasang di Vercel" });
+  const key = bersih(process.env.ANTHROPIC_API_KEY), gkey = bersih(process.env.GEMINI_API_KEY), vkey = bersih(process.env.GOOGLE_VISION_KEY);
+  if (!key && !gkey && !vkey) return res.status(500).json({ ok: false, error: "Kunci pembaca KTP (GOOGLE_VISION_KEY) belum dipasang di Vercel" });
 
   // Hanya pengguna yang sudah login di aplikasi yang boleh memakai.
   const auth = req.headers.authorization || "";
@@ -21,6 +22,11 @@ module.exports = async (req, res) => {
   if (!b.image) return res.status(400).json({ ok: false, error: "Foto KTP tidak ada" });
 
   const mime = /^image\/(jpeg|png|webp|heic|heif)$/.test(b.mime) ? b.mime : "image/jpeg";
+  if (vkey && !/hei[cf]/.test(mime)) {
+    const v = await vision(vkey, String(b.image));
+    if (v.data) return res.status(200).json({ ok: true, data: v.data });
+    if (!key && !gkey) return res.status(v.status || 502).json({ ok: false, error: v.error });
+  }
   if (!key || /hei[cf]/.test(mime)) {
     if (!gkey) return res.status(400).json({ ok: false, error: "Foto HEIC belum bisa dibaca, simpan ulang sebagai JPG" });
     return gemini(gkey, String(b.image), mime, res);
@@ -95,4 +101,146 @@ async function gemini(gkey, image, mime, res) {
   return res.status(502).json({ ok: false, error: "Model pembaca KTP tidak tersedia: " + pesan.slice(0, 160) });
 }
 
+// ---------- Google Cloud Vision: baca teks lalu urai isian KTP ----------
+async function vision(vkey, image) {
+  let j = {}, r;
+  try {
+    r = await fetch("https://vision.googleapis.com/v1/images:annotate?key=" + encodeURIComponent(vkey), {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ requests: [{ image: { content: image }, features: [{ type: "DOCUMENT_TEXT_DETECTION" }], imageContext: { languageHints: ["id"] } }] })
+    });
+    j = await r.json().catch(() => ({}));
+  } catch (e) {
+    return { status: 502, error: "Tidak bisa menghubungi Google Cloud Vision" };
+  }
+  const resp = (j.responses || [])[0] || {};
+  const err = j.error || resp.error;
+  if (!r.ok || err) {
+    const m = (err && err.message) || ("HTTP " + r.status);
+    if (/billing/i.test(m)) return { status: 502, error: "Penagihan Google Cloud belum aktif untuk proyek kunci ini" };
+    if (/not been used|disabled/i.test(m)) return { status: 502, error: "Cloud Vision API belum diaktifkan (Enable) di proyek Google Cloud" };
+    if (/API key|API_KEY|blocked|PERMISSION/i.test(m)) return { status: 502, error: "Kunci GOOGLE_VISION_KEY ditolak Google (" + m.slice(0, 140) + ")" };
+    return { status: 502, error: "Google Cloud Vision menolak: " + m.slice(0, 160) };
+  }
+  const baris = barisKtp(resp);
+  const data = uraiKtp(baris);
+  if (!data.nik && !data.nama) return { status: 422, error: "KTP tidak terbaca, coba foto yang lebih jelas dan lurus" };
+  return { data };
+}
+
+// Susun kata-kata hasil Vision menjadi baris, memakai posisi tiap kata (foto miring/terbalik ikut diluruskan).
+function barisKtp(resp) {
+  const kata = [];
+  const pages = ((resp.fullTextAnnotation || {}).pages) || [];
+  pages.forEach((pg) => (pg.blocks || []).forEach((bl) => (bl.paragraphs || []).forEach((pa) => (pa.words || []).forEach((w) => {
+    const t = (w.symbols || []).map((s) => s.text).join("");
+    const v = ((w.boundingBox || {}).vertices || []).map((p) => ({ x: p.x || 0, y: p.y || 0 }));
+    if (t && v.length == 4) kata.push({ t, v });
+  }))));
+  if (!kata.length) return String((resp.fullTextAnnotation || {}).text || "").split("\n");
+  // Sudut kemiringan teks: median arah garis dasar kata-kata yang panjang.
+  const sud = kata.filter((k) => k.t.length >= 3).map((k) => Math.atan2(k.v[1].y - k.v[0].y, k.v[1].x - k.v[0].x)).sort((a, b) => a - b);
+  const a = sud.length ? -sud[Math.floor(sud.length / 2)] : 0, c = Math.cos(a), s = Math.sin(a);
+  const rot = (p) => ({ x: p.x * c - p.y * s, y: p.x * s + p.y * c });
+  kata.forEach((k) => {
+    const p = k.v.map(rot), xs = p.map((q) => q.x), ys = p.map((q) => q.y);
+    k.x0 = Math.min(...xs); k.x1 = Math.max(...xs); k.y = (Math.min(...ys) + Math.max(...ys)) / 2; k.h = Math.max(...ys) - Math.min(...ys);
+  });
+  // Buang area foto wajah dan tempat/tanggal terbit di sisi kanan kartu.
+  const minX = Math.min(...kata.map((k) => k.x0)), maxX = Math.max(...kata.map((k) => k.x1));
+  const batas = minX + (maxX - minX) * 0.74;
+  const pakai = kata.filter((k) => k.x0 < batas).sort((p, q) => p.y - q.y);
+  const hs = pakai.map((k) => k.h).sort((p, q) => p - q), hMed = hs[Math.floor(hs.length / 2)] || 10;
+  const grup = [];
+  pakai.forEach((k) => {
+    const g = grup.find((g) => Math.abs(g.y - k.y) < hMed * 0.55);
+    if (g) { g.k.push(k); g.y = (g.y * (g.k.length - 1) + k.y) / g.k.length; } else grup.push({ y: k.y, k: [k] });
+  });
+  return grup.sort((p, q) => p.y - q.y).map((g) => g.k.sort((p, q) => p.x0 - q.x0).map((k) => k.t).join(" ")
+    .replace(/\s+([:,.\/])/g, "$1").replace(/([\/])\s+/g, "$1").replace(/:(?=\S)/g, ": "));
+}
+
+const LABEL = [
+  ["nik", /^N[I1l]K\b/i],
+  ["nama", /^Nam[ao]\b/i],
+  ["ttl", /^(Tempat|Tmpt|Tgl\s*Lahir|Tempat\s*\/?\s*Tgl)/i],
+  ["jk", /^(Jenis\s*Kel[a-z]*|Kelamin)/i],
+  ["alamat", /^Alamat\b/i],
+  ["rtrw", /^RT\s*\/?\s*RW\b/i],
+  ["desa", /^(Kel\s*\/?\s*Desa|Kelurahan|Desa)\b/i],
+  ["kec", /^Kecamatan\b/i],
+  ["agama", /^Agama\b/i],
+  ["status", /^(Status\s*Perkawinan|Status|Perkawinan)\b/i],
+  ["kerja", /^Pekerjaan\b/i],
+  ["wn", /^(Kewarganegaraan|Kewarga)/i],
+  ["berlaku", /^Berlaku\b/i],
+  ["gol", /^Gol/i]
+];
+
+function nilaiSetelah(line, re) {
+  const i = line.indexOf(":");
+  if (i >= 0 && i < 30) return line.slice(i + 1).trim();
+  return line.replace(re, "").replace(/^[\s:.\-]+/, "").trim();
+}
+const judul = (t) => String(t || "").toLowerCase().replace(/(^|[\s\-\/(])([a-z])/g, (m, p, h) => p + h.toUpperCase());
+const angka = (t) => String(t || "").replace(/[Oo]/g, "0").replace(/[Il|]/g, "1").replace(/[B]/g, "8").replace(/[S]/g, "5").replace(/[Z]/g, "2").replace(/[^0-9]/g, "");
+
+function uraiKtp(baris) {
+  const d = { nama: "", nik: "", tempat_lahir: "", tanggal_lahir: "", jenis_kelamin: "", alamat: "", rt: "", rw: "", kecamatan: "", kelurahan_desa: "", kabupaten: "", agama: "", status_perkawinan: "", pekerjaan: "", kewarganegaraan: "" };
+  const v = {};
+  let terakhir = null;
+  baris.map((b) => String(b).trim()).filter(Boolean).forEach((line) => {
+    if (/^(KABUPATEN|KOTA|KAB\.)\s+/i.test(line) && !d.kabupaten) {
+      d.kabupaten = judul(line.replace(/^KAB\.\s*/i, "KABUPATEN ").replace(/[^A-Za-z\s.\-]/g, "").trim());
+      terakhir = null; return;
+    }
+    if (/^PROVINSI\b/i.test(line)) { terakhir = null; return; }
+    const lb = LABEL.find(([, re]) => re.test(line));
+    if (lb) {
+      if (!(lb[0] in v)) v[lb[0]] = nilaiSetelah(line, lb[1]);
+      terakhir = lb[0];
+    } else if (terakhir == "alamat" || terakhir == "nama") {
+      // Nama/alamat panjang bisa turun ke baris berikutnya.
+      if (/^[A-Z0-9 .,'\-\/]+$/.test(line) && line.length < 40) v[terakhir] += " " + line;
+      terakhir = null;
+    } else if (!v.nik && /[0-9OIl]{14,}/.test(line.replace(/\s/g, ""))) {
+      v.nik = line;
+    }
+  });
+  const nik = angka(v.nik || "");
+  if (nik.length >= 16) d.nik = nik.slice(0, 16);
+  d.nama = (v.nama || "").replace(/[^A-Za-z .,'\-]/g, "").replace(/\s+/g, " ").trim().toUpperCase();
+  if (v.ttl) {
+    const m = v.ttl.match(/([0-9OIl]{1,2})\s*[-.\/ ]\s*([0-9OIl]{1,2})\s*[-.\/ ]\s*([0-9OIl]{4})/);
+    if (m) {
+      const dd = angka(m[1]).padStart(2, "0"), mm = angka(m[2]).padStart(2, "0"), yy = angka(m[3]);
+      if (+dd >= 1 && +dd <= 31 && +mm >= 1 && +mm <= 12) d.tanggal_lahir = yy + "-" + mm + "-" + dd;
+    }
+    d.tempat_lahir = v.ttl.split(/,|\s[0-9OIl]{1,2}\s*[-.\/]/)[0].replace(/[^A-Za-z .\-]/g, "").trim().toUpperCase();
+  }
+  const jk = (v.jk || "") + " " + baris.join(" ");
+  if (/PEREMPUAN/i.test(v.jk || "")) d.jenis_kelamin = "Perempuan";
+  else if (/LAKI/i.test(v.jk || "")) d.jenis_kelamin = "Laki-laki";
+  else if (/PEREMPUAN/i.test(jk)) d.jenis_kelamin = "Perempuan";
+  else if (/LAKI\s*-?\s*LAKI/i.test(jk)) d.jenis_kelamin = "Laki-laki";
+  d.alamat = (v.alamat || "").replace(/\bRT\s*\/?\s*RW.*$/i, "").replace(/\s+/g, " ").trim().toUpperCase();
+  if (v.rtrw) {
+    const m = v.rtrw.match(/([0-9OIl]{1,3})\s*[\/\\|]?\s*([0-9OIl]{1,3})/);
+    if (m) { d.rt = angka(m[1]).padStart(3, "0"); d.rw = angka(m[2]).padStart(3, "0"); }
+  }
+  d.kelurahan_desa = judul((v.desa || "").replace(/[^A-Za-z .\-]/g, "").trim());
+  d.kecamatan = judul((v.kec || "").replace(/[^A-Za-z .\-]/g, "").trim());
+  const ag = (v.agama || "").toUpperCase();
+  d.agama = /ISLAM/.test(ag) ? "Islam" : /KRISTEN|PROTESTAN/.test(ag) ? "Kristen" : /KATH?OLIK/.test(ag) ? "Katolik" : /HINDU/.test(ag) ? "Hindu" : /BUD+HA/.test(ag) ? "Buddha" : /K[HO]?ONG/.test(ag) ? "Konghucu" : "";
+  const st = (v.status || "").toUpperCase();
+  d.status_perkawinan = /BELUM/.test(st) ? "Belum kawin" : /CERAI\s*HIDUP/.test(st) ? "Cerai hidup" : /CERAI\s*MATI/.test(st) ? "Cerai mati" : /KAWIN/.test(st) ? "Kawin" : "";
+  d.pekerjaan = (v.kerja || "").replace(/[^A-Za-z .\/\-]/g, "").replace(/\s+/g, " ").trim().toUpperCase();
+  const wn = (v.wn || "").toUpperCase();
+  d.kewarganegaraan = /WNA/.test(wn) ? "WNA" : /WN[I1l]|INDONESIA/.test(wn) || d.nik ? "WNI" : "";
+  return d;
+}
+
+module.exports._uraiKtp = uraiKtp;
+module.exports._barisKtp = barisKtp;
 module.exports.config = { api: { bodyParser: { sizeLimit: "4mb" } } };
