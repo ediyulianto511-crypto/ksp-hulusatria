@@ -945,7 +945,7 @@ function pinForm(){var MEM=memV();
   var RS=rsList(),cv=viewCab();if(cv)RS=RS.filter(function(r){return cabNorm(r.cab)==cv});
   var fPa=F("pa","Nama anggota",SEL("pa",ML.map(function(d){var ak=aktifPin(d.no).length>0;return d.no+" · "+ex(d.nama)+(ak?" · top up, saldo lalu "+rp(saldoLalu(d.no,today()))+(tupBlok(d.no,today()).length?" · belum bisa top up":""):LOAN.some(function(l){return l.no==d.no})?" · pernah pinjam (lunas)":" · anggota baru")}),ML.length?"Pilih anggota":"Belum ada anggota terdaftar"));
   var fNo=F("pno","Nomor anggota",'<input id="pno" type="text" readonly placeholder="Terisi otomatis">',1);
-  var fTg=F("pt","Tanggal realisasi",'<input id="pt" type="date">',1);
+  var fTg=F("pt","Tanggal realisasi"+(isOwner()?" (Ketua bisa ubah)":""),'<input id="pt" type="date">',1);
   var fRs=(mg?F("prs","Resort",'<select id="prs"><option value="">'+(RS.length?"Pilih resort":"Belum ada resort, isi di Pengaturan > Regulasi")+'</option>'+RS.map(function(r){return '<option value="'+ex(r.id)+'">'+ex(r.n+" · "+HARI6[r.h])+'</option>'}).join("")+'</select>'):"");
   var fMk=(pinModel=="kk"?"":F("pmk","Marketing lapangan",mktSel("pmk","",false)));
   var fPpNs=F("pp","Realisasi pinjaman (Rp)",'<input id="pp" type="text" inputmode="numeric" placeholder="Contoh: 1.000.000" autocomplete="off">')+F("pns","Jangka waktu",'<select id="pns"><option value="">Isi realisasi pinjaman dulu</option></select>');
@@ -1261,7 +1261,7 @@ function bindPin(){
   var f=$("#pform");if(!f)return;
   document.querySelectorAll("[data-model]").forEach(function(b){b.onclick=function(){pinModel=this.dataset.model;page()}});
   document.querySelectorAll("[data-pkat]").forEach(function(b){b.onclick=function(){pinKat=+this.dataset.pkat;document.querySelectorAll("[data-pkat]").forEach(function(x){x.setAttribute("aria-pressed",String(+x.dataset.pkat==pinKat))});upd()}});
-  $("#pt").value=today();var mg=pinModel=="mg";
+  $("#pt").value=today();if(!isOwner()){$("#pt").readOnly=true;$("#pt").title="Tanggal realisasi hanya bisa diubah Ketua (pemilik)"}var mg=pinModel=="mg";
   var rsSet=function(){var rs=$("#prs"),ms=$("#pmk");if(!rs||!ms)return;var r=rsList().filter(function(x){return x.id==rs.value})[0];
     if(r){if(![].some.call(ms.options,function(o){return o.value==r.mk})){var op=document.createElement("option");op.value=r.mk;op.text=r.mkn;ms.add(op)}ms.value=r.mk;ms.disabled=true;ms.parentNode.classList.add("auto")}else{ms.disabled=false;ms.parentNode.classList.remove("auto")}};
   if($("#prs"))$("#prs").onchange=rsSet;
@@ -1285,7 +1285,7 @@ function bindPin(){
   var mk=myKar(),msx=$("#pmk");if(ROLE=="Marketing Lapangan"&&mk&&msx){if(![].some.call(msx.options,function(o){return o.value==mk.no})){var op=document.createElement("option");op.value=mk.no;op.text=mk.nama;msx.add(op)}msx.value=mk.no;msx.disabled=true;msx.parentNode.classList.add("auto")}
   f.onsubmit=function(e){e.preventDefault();
     var no=noOf($("#pa").value),a=MEM.filter(function(d){return d.no==no})[0],tg=$("#pt").value,o=$("#pmsg"),m="",v=dig($("#pp").value),n=+$("#pns").value,jam=null,rsv=$("#prs")?$("#prs").value:"",rs=rsList().filter(function(x){return x.id==rsv})[0];
-    if(!a)m="Pilih anggota.";else if(!tg)m="Isi tanggal realisasi.";else if(mg&&pinKat==null)m="Pilih kategori pinjaman (Platinum, Gold, Silver, atau Reguler).";else if(v<=0)m="Isi realisasi pinjaman.";else if(!n)m="Pilih jangka waktu.";
+    if(!isOwner())tg=today();if(!a)m="Pilih anggota.";else if(!tg)m="Isi tanggal realisasi.";else if(mg&&pinKat==null)m="Pilih kategori pinjaman (Platinum, Gold, Silver, atau Reguler).";else if(v<=0)m="Isi realisasi pinjaman.";else if(!n)m="Pilih jangka waktu.";
     if(!m&&mg&&rsList().length&&!rs)m="Pilih resort.";
     if(!m&&pinModel!="kk"&&mktList().length&&!$("#pmk").value)m="Pilih marketing lapangan.";
     if(!m&&pinTunda(no))m="Anggota ini masih punya proposal lama "+pinTunda(no).id+".";
@@ -1393,11 +1393,11 @@ function realForm(x){var P=x.d,F=function(id,lb,inp,au){return '<div><label for=
   '<div id="prekw" hidden style="grid-column:1/-1"><div class="fg">'+F("prb","Bank tujuan",'<input id="prb" type="text" readonly placeholder="Dari data anggota">')+F("prn","No. rekening tujuan",'<input id="prn" type="text" readonly placeholder="Dari data anggota">')+F("pra","Atas nama rekening",'<input id="pra" type="text" readonly placeholder="Dari data anggota">')+'</div><p id="prekm" class="err" style="margin:4px 0 0" hidden>Rekening pencairan anggota ini belum ada. Isi dulu di panel Anggota (Rincian anggota, kolom Rekening pencairan, tombol Isi).</p></div>'+
   '</div>'+(P.jam?'<p class="mutp">Jaminan: '+ex(P.jam.jenis)+' · taksiran '+rp(P.jam.nilai)+(P.jam.ket?' · '+ex(P.jam.ket):'')+'</p>':'')+docBlock()+'<div id="rl_rc" class="mutp" style="line-height:1.7"></div><div id="rl_msg" class="err" role="alert"></div><div class="acts"><button class="btn" type="submit" style="max-width:280px">Realisasikan pinjaman</button><button class="btn" type="button" disabled title="Aktif setelah pinjaman direalisasikan" style="max-width:280px;background:var(--c2);color:var(--t2);opacity:.6;cursor:not-allowed">SPK pinjaman</button><button class="lnk" type="button" id="rl_x">Batal pilih</button></div><p class="mutp">Saat direalisasikan, pinjaman mulai berjalan, kas berkurang, bukti pencairan dikirim, dan pinjaman lama (top up) tercatat lunas. Aturan Kol dicek ulang pada tanggal realisasi.</p></form></div>'}
 function bindReal(){document.querySelectorAll("[data-rsel]").forEach(function(b){b.onclick=function(){realSel=this.dataset.rsel;PDOC={};PFOTO=[];lastPJ="";page()}});
-  var f=$("#rlform"),x=ajuOf(realSel);if(!f||!x)return;var P=x.d,a=MEM.filter(function(d){return d.no==P.no})[0]||{};$("#rl_tg").value=today();
+  var f=$("#rlform"),x=ajuOf(realSel);if(!f||!x)return;var P=x.d,a=MEM.filter(function(d){return d.no==P.no})[0]||{};$("#rl_tg").value=today();if(!isOwner())$("#rl_tg").readOnly=true;
   var rek=function(){var rk=a.rk||{};[["prb","b"],["prn","n"],["pra","a"]].forEach(function(q){$("#"+q[0]).value=rk[q[1]]||""});$("#prekw").hidden=$("#pcm").value!="Transfer";$("#prekm").hidden=rekOk(rk)};
   var up=function(){var tg=$("#rl_tg").value||today();LTMP.pb=aktifPin(P.no).reduce(function(s,l){return s+potB(l,tg)},0);$("#rl_rc").innerHTML=rinci(P.model,ajuJml(x),tg,P.n,saldoLalu(P.no,tg),P.kat)};
   $("#pcm").onchange=rek;$("#rl_tg").onchange=up;rek();up();docBind("#rl_msg");$("#rl_x").onclick=function(){realSel="";page()};
-  f.onsubmit=function(e){e.preventDefault();var R=realisasiPin(x,$("#rl_tg").value,$("#pcm").value);if(R.err){$("#rl_msg").textContent=R.err;return}realSel="";berhasil("Realisasi pinjaman berhasil",R.msg);nav();page();window.scrollTo(0,0)}}
+  f.onsubmit=function(e){e.preventDefault();var R=realisasiPin(x,isOwner()?$("#rl_tg").value:today(),$("#pcm").value);if(R.err){$("#rl_msg").textContent=R.err;return}realSel="";berhasil("Realisasi pinjaman berhasil",R.msg);nav();page();window.scrollTo(0,0)}}
 /* Halaman Persetujuan: semua ajuan uang keluar yang menunggu, lalu riwayat keputusan. */
 function ajuCard(x){var ok=bisaSetuju(x),d=x.d,R=[],id=x.id,tl=null;
   if(x.t=="pin"){var r=hitung(d.model,d.v,d.n,d.kat),la=saldoLalu(d.no,today());tl=tolakPin(d.no,today());
