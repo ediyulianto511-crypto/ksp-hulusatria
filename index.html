@@ -239,7 +239,9 @@ main{margin-left:248px;min-height:100vh}
 .tgsec>h4 i{font-style:normal;flex:none;width:22px;height:22px;border-radius:50%;background:var(--sc);color:#fff;display:grid;place-items:center;font-size:12.5px}
 .tgsec .tgsum,.tgsec .mgrid,.tgsec .tblw{margin-bottom:0}.tgsec .tgsum+.tblw{margin-top:12px!important}
 .tgsec.s4{--sc:#1E9E55}.pwast{margin:0 0 6px}.pwast.ok{color:#1E7A45;font-weight:600}.pwast.err{color:#A12B3C;font-weight:600}.pwasum{cursor:pointer;color:#1E7A45;font-weight:600;margin:4px 0}.pwarow{border-top:1px solid var(--line);padding:6px 0}.pwarow summary{cursor:pointer}.pwamsg{white-space:pre-wrap;font:inherit;font-size:13.5px;background:#E7F7EC;border-radius:10px;padding:10px 12px;margin:6px 0;line-height:1.45}.pwatx{width:100%;box-sizing:border-box;font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--line,#ccc);border-radius:10px;margin:4px 0}.pwahr{display:flex;flex-wrap:wrap;gap:6px 14px;margin:4px 0 6px}.pwahr label{display:flex;align-items:center;gap:4px;margin:0;font-weight:400}.pwgrid{grid-template-columns:repeat(auto-fill,minmax(330px,1fr))}
-.tgrsb{grid-column:1/-1}.tgday .pbtn{padding:8px 14px}
+.tgrsb{grid-column:1/-1}.tgr.late.k2{border-left-color:#D9A514}.tgr.k3,.tgr.k4,.tgr.k5{border-left-color:#B4233C}
+.tgsub{margin:12px 0 0;padding:6px 10px;border-radius:10px;font-size:13.5px;font-weight:700;display:flex;justify-content:space-between;gap:8px}.tgsub.telat{background:#FBE3E7;color:#8E1B2F}.tgsub.hari{background:#FDF0D5;color:#7A5208}.tgsub.bayar{background:#E7F4EC;color:#1F5E3A}.tgsub.belum{background:var(--c6);color:var(--t6)}.tgsub.k2{background:#FFF4CC;color:#6B4E00}.tgsub.k3,.tgsub.k4,.tgsub.k5{background:#FBE3E7;color:#8E1B2F}
+.tgwa{display:inline-block;font-size:12px;border-radius:999px;padding:2px 9px;margin-top:4px;background:var(--c6);color:var(--t6)}.tgwa.ok{background:#E7F4EC;color:#1F5E3A}.tgwa.ja{background:#E3EEFB;color:#1F4E8C}.tgwa.no{background:#FBE3E7;color:#8E1B2F}.tgday .pbtn{padding:8px 14px}
 .tgrsum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0 4px}.tgrsum>div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px}.tgrsum small{display:block;color:var(--mut);font-size:12px}.tgrsum b{font-size:17px}
 @media (max-width:640px){.tgrsum{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .tgrs{border:1px solid var(--line);border-top:4px solid #2F6DB5;border-radius:18px;background:var(--panel);margin-top:12px;padding:0 12px 10px}.tgrs>summary{cursor:pointer;list-style:none;display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 14px;padding:12px 2px 8px}.tgrs>summary::-webkit-details-marker{display:none}.tgrs>summary b{font-size:16px;color:#2F6DB5}.tgrs>summary small{display:block;color:var(--mut)}
@@ -1249,7 +1251,7 @@ function tagPage(){
   var tert=PAY.filter(function(p){var lp=LOAN.filter(function(x){return x.id==p.id})[0];return lp&&tagCocok(lp)&&(p.tg||"").slice(0,7)==bln&&!/^Pelunasan top up/.test(p.ket||"")}).reduce(function(a,p){return a+p.jml+(p.denda||0)},0);
   var C=[["Jatuh tempo hari ini",rp(sToday),nToday+" angsuran",4],["Terlambat",rp(sLate+dLate),nLate+" angsuran · denda "+rp(dLate),1],["7 hari ke depan",rp(sSoon),nSoon+" angsuran",2],["Tertagih bulan ini",rp(tert),"angsuran + denda",3]];
   var sum='<div class="tgsum">'+C.map(function(c){return '<div style="--bg-c:var(--c'+c[3]+');--tx-c:var(--t'+c[3]+')"><small>'+c[0]+'</small><strong>'+c[1]+'</strong><span>'+c[2]+'</span></div>'}).join("")+'</div>';
-  var F=[["rs","Tagihan per resort"],["due","Hari ini & terlambat"],["soon","7 hari ke depan"],["all","Semua berjalan"],["done","Sudah lunas"]];
+  var F=[["rs","Tagihan per resort"],["tg","Tunggakan (Kol 2–5)"],["due","Hari ini & terlambat"],["soon","7 hari ke depan"],["all","Semua berjalan"],["done","Sudah lunas"]];
   var ML=mktList(),rk=ML.map(function(k){return [k.no,k.nama]}).concat([["-","Belum ditentukan"]]).map(function(k){var n=0,s=0,d=0;LOAN.forEach(function(l){if(tagJn&&(l.model||"bl")!=tagJn)return;var own=k[0]=="-"?!ML.some(function(x){return x.no==l.mkt}):l.mkt==k[0];if(!own||sisaP(l)<=0)return;var r=ringkas(l);if(r.due.length){n++;s+=r.tung;d+=r.denda}});return [k[0],k[1],n,s,d]}).filter(function(k){return k[0]!="-"||k[2]});
   var rekap=tagMk?"":'<div class="tblw" style="margin:0"><table class="tbl"><thead><tr><th>Marketing</th><th class="num">Pinjaman ditagih</th><th class="num">Tunggakan + denda</th></tr></thead><tbody>'+rk.map(function(k){return '<tr><td><button class="lnk" type="button" data-rmk="'+k[0]+'">'+ex(k[1])+'</button></td><td class="num">'+k[2]+'</td><td class="num">'+rp(k[3]+k[4])+'</td></tr>'}).join("")+'</tbody></table></div>';
   var mkf='<div class="fg"><div><label for="tmk" style="margin-top:0">Marketing lapangan</label><div class="field" style="margin-bottom:12px">'+mktSel("tmk",tagMk,true)+'</div></div><div><label for="tjn" style="margin-top:0">Jenis pinjaman</label><div class="field" style="margin-bottom:12px">'+jnSel("tjn")+'</div></div></div>'+(ML.length?"":'<p class="mutp" style="margin:-6px 0 12px">Belum ada karyawan dengan jabatan Marketing Lapangan. Tambahkan di Data karyawan &gt; Daftar karyawan.</p>');
@@ -1258,7 +1260,7 @@ function tagPage(){
   var KC=[0,0,0,0,0,0];A.forEach(function(o){var z=kolOf(o.l);if(z)KC[z.n]++});
   var kq='<p class="mutp" style="margin:4px 0 6px">Kualitas pinjaman berjalan (kolektibilitas):</p><div class="kq" style="margin-bottom:12px"><button class="pbtn" type="button" data-kol="0" aria-pressed="'+(!tagKol)+'">Semua ('+A.length+')</button>'+[1,2,3,4,5].map(function(n){return '<button class="pbtn" type="button" data-kol="'+n+'" aria-pressed="'+(tagKol==n)+'">'+KOL[n][0]+' '+KOL[n][1]+' ('+KC[n]+')</button>'}).join("")+'</div>';
   var q=tagQ.trim().toLowerCase(),L;
-  if(tagF=="rs")L=[];else if(tagF=="done")L=LOAN.filter(function(l){return sisaP(l)<=0&&tagCocok(l)}).map(function(l){return {l:l,r:ringkas(l)}});
+  if(tagF=="rs"||tagF=="tg")L=[];else if(tagF=="done")L=LOAN.filter(function(l){return sisaP(l)<=0&&tagCocok(l)}).map(function(l){return {l:l,r:ringkas(l)}});
   else L=A.filter(function(o){return tagF=="all"?true:tagF=="due"?o.r.due.length>0:(o.r.next&&o.r.next.st=="soon")});
   L=L.filter(function(o){return !tagKol||(kolOf(o.l)||{}).n==tagKol});
   L=L.filter(function(o){return !q||String(o.l.nama).toLowerCase().indexOf(q)>=0||o.l.id.toLowerCase().indexOf(q)>=0});
@@ -1276,22 +1278,42 @@ function tagPage(){
     return h+'</div>'}).join("");
   function sec(n,j,h){return '<div class="tgsec s'+n+'"><h4><i>'+n+'</i>'+j+'</h4>'+h+'</div>'}
   var empty={due:"Tidak ada tagihan jatuh tempo atau terlambat hari ini.",soon:"Tidak ada angsuran yang jatuh tempo 7 hari ke depan.",all:"Belum ada pinjaman berjalan.",done:"Belum ada pinjaman yang lunas."}[tagF];
-  return '<div class="panel"><div class="phead"><div><h3>Daftar tagihan'+(tagJn?" "+MODEL[tagJn].n:"")+(tagMk?" · "+ex(mktNama(tagMk=="-"?"":tagMk)):"")+'</h3><p>'+tgl(t)+' · dihitung otomatis dari jadwal angsuran pinjaman</p></div></div>'+sec(1,"Monitoring tagihan",sum+rekap)+sec(2,"Pilihan tagihan",flt)+sec(3,"Filter pencarian",mkf+kq+srch)+sec(4,"Pengingat WA hari ini",pwaKotak())+(tagF=="rs"?tagRsHTML(A):'<p class="mutp" style="margin:6px 0 0">'+L.length+' pinjaman</p>'+(cards||'<div class="empty"><b>Tidak ada data</b>'+empty+'</div>'))+'</div>'}
+  return '<div class="panel"><div class="phead"><div><h3>Daftar tagihan'+(tagJn?" "+MODEL[tagJn].n:"")+(tagMk?" · "+ex(mktNama(tagMk=="-"?"":tagMk)):"")+'</h3><p>'+tgl(t)+' · dihitung otomatis dari jadwal angsuran pinjaman</p></div></div>'+sec(1,"Monitoring tagihan",sum+rekap)+sec(2,"Pilihan tagihan",flt)+sec(3,"Filter pencarian",mkf+kq+srch)+sec(4,"Pengingat WA hari ini",pwaKotak())+(tagF=="rs"?tagRsHTML(A):tagF=="tg"?tagTgkHTML(A):'<p class="mutp" style="margin:6px 0 0">'+L.length+' pinjaman</p>'+(cards||'<div class="empty"><b>Tidak ada data</b>'+empty+'</div>'))+'</div>'}
 /* Tagihan per resort (Ketua 18-12-2026): resort = kecamatan, tiap marketing 6 resort Senin-Sabtu. Daftar anggota yang harus bayar di hari itu, dikelompokkan per resort, yang paling lama telat di atas. Tombol Sudah bayar = catat setoran tunai sebesar yang harus dibayar. */
 function tagRsHari(){if(tagH>=0)return tagH;var d=new Date().getDay();return d==0?0:d-1}
 function tagHariPil(){var h=tagRsHari(),d=new Date().getDay(),hi=d==0?-1:d-1;return '<p class="mutp" style="margin:12px 0 6px">Pilih hari resort:</p><div class="kq tgday">'+HARI6.map(function(n,i){return '<button class="pbtn" type="button" data-th="'+i+'" aria-pressed="'+(h==i)+'">'+n+(i==hi?" (hari ini)":"")+'</button>'}).join("")+'</div>'}
 function bayarHariIni(l){var t=today();return PAY.filter(function(p){return p.id==l.id&&p.tg==t&&!/^Pelunasan top up/.test(p.ket||"")}).reduce(function(a,p){return a+p.jml+(p.denda||0)},0)}
 function tagRsInfo(o){var l=o.l,r=o.r,x=r.due.length?r.due[0]:r.next,tot=r.tung+r.denda,ph=bayarHariIni(l);
   return {l:l,r:r,x:x,tot:tot,ph:ph,telat:r.late?r.due[0].telat:r.due.length?0:-1,harus:r.due.length?tot:(x?x.sisa:0)}}
-function tagRsBaris(o,i){var l=o.l,r=o.r,x=o.x,q=kolOf(l),st,stT;
+function tagRsBaris(o,i,ext){var l=o.l,r=o.r,x=o.x,q=kolOf(l),st,stT;
   if(o.ph&&!r.due.length){st="done";stT="✓ Sudah bayar hari ini "+rp(o.ph)}
   else if(r.late){st="late";stT="Terlambat "+r.due[0].telat+" hari"+(r.due.length>1?" · "+r.due.length+" angsuran":"")}
   else if(r.due.length){st="today";stT="Jatuh tempo hari ini"}
   else {st=x?x.st:"wait";stT=x?"Berikutnya "+tgl(x.tg):"-"}
-  var bayar=!o.ph||r.due.length,h='<div class="tgr '+st+'"><div class="tgrt"><span class="tgrn">'+(i+1)+'</span><div class="tgri"><b>'+ex(l.nama)+'</b><small>'+l.id+(l.kn?" · "+ex(l.kn):"")+' · angsuran '+rp(l.ang)+'</small><div><span class="st '+st+'">'+stT+'</span>'+(q&&q.n>1?' '+kolBadge(q):'')+'</div></div><div class="tr"><small>'+(r.due.length?"Harus dibayar":"Angsuran berikutnya")+'</small><strong>'+rp(o.harus)+'</strong>'+(r.denda?'<small>termasuk denda '+rp(r.denda)+'</small>':'')+'</div></div>'+
-    '<div class="tga">'+(bayar&&o.harus>0?'<button class="pbtn tgok" type="button" data-qpay="'+l.id+'">✓ Sudah bayar</button>':'')+'<button class="kbtn" type="button" data-pay="'+l.id+'">'+(tagOpen==l.id?"Cancel":"Input setoran")+'</button>'+(o.ph?'<button type="button" class="kbtn" data-strukl="'+l.id+'">Struk setoran angsuran</button>':'')+'</div>';
+  if(r.late&&o.ph)stT+=" · hari ini sudah setor "+rp(o.ph);
+  var bayar=!o.ph||r.due.length,h='<div class="tgr '+st+(r.late&&q?" k"+q.n:"")+'"><div class="tgrt"><span class="tgrn">'+(i+1)+'</span><div class="tgri"><b>'+ex(l.nama)+'</b><small>'+l.id+(l.kn?" · "+ex(l.kn):"")+' · angsuran '+rp(l.ang)+'</small><div><span class="st '+st+'">'+stT+'</span>'+(q&&q.n>1?' '+kolBadge(q):'')+'</div>'+(ext||"")+'</div><div class="tr"><small>'+(r.due.length?"Harus dibayar":"Angsuran berikutnya")+'</small><strong>'+rp(o.harus)+'</strong>'+(r.denda?'<small>termasuk denda '+rp(r.denda)+'</small>':'')+'</div></div>'+
+    '<div class="tga">'+(bayar&&o.harus>0?'<button class="pbtn tgok" type="button" data-qpay="'+l.id+'">Sudah bayar</button>':'')+'<button class="kbtn" type="button" data-pay="'+l.id+'">'+(tagOpen==l.id?"Cancel":"Input setoran")+'</button>'+(o.ph?'<button type="button" class="kbtn" data-strukl="'+l.id+'">Struk setoran angsuran</button>':'')+'</div>';
   if(tagOpen==l.id)h+=tagForm(l,r,x,o.tot);
   return h+'</div>'}
+/* Tunggakan (Kol 2-5) per marketing, yang terburuk di atas, dengan status pengingat WA hari ini. */
+var TWA_R=null;
+function tagWaSt(l){var t=today(),g=PWA_LOG&&PWA_LOG.tg==t?PWA_LOG:null,a=MEM.filter(function(d){return d.no==l.no})[0]||{};
+  if(pwaHp(a.hp).length<9)return '<span class="tgwa no">WA: nomor HP kosong</span>';
+  var x=g&&(g.L||[]).filter(function(y){return y.id==l.id})[0];if(x)return g.st=="ok"?'<span class="tgwa ok">WA terkirim hari ini</span>':g.st=="gagal"?'<span class="tgwa no">WA gagal hari ini</span>':'<span class="tgwa ja">WA sedang dikirim</span>';
+  if(!pwaCfg().on)return '<span class="tgwa">WA otomatis belum aktif</span>';
+  return (TWA_R||(TWA_R=pwaRencana(t))).some(function(y){return y.id==l.id})?'<span class="tgwa ja">WA dijadwalkan hari ini</span>':'<span class="tgwa">Tidak ada WA hari ini</span>'}
+function tagTelatTx(l,q){var k=l.model||"bl";return k=="mg"?"telat "+Math.ceil(q.telat/7)+" minggu ("+q.telat+" hari)":"telat "+q.telat+" hari"}
+function tagTgkHTML(A){TWA_R=null;var q=tagQ.trim().toLowerCase(),M={},K=[],KS={2:[0,0],3:[0,0],4:[0,0],5:[0,0]};
+  A.forEach(function(o){var z=kolOf(o.l);if(!z||z.pt||z.n<2)return;if(tagKol&&z.n!=tagKol)return;if(q&&String(o.l.nama).toLowerCase().indexOf(q)<0&&o.l.id.toLowerCase().indexOf(q)<0)return;
+    var k=o.l.mkt&&mktList().some(function(x){return x.no==o.l.mkt})?o.l.mkt:"-";if(!M[k]){M[k]=[];K.push(k)}var f=tagRsInfo(o);f.q=z;M[k].push(f);KS[z.n][0]++;KS[z.n][1]+=f.tot});
+  K.sort(function(a,b){return mktNama(a=="-"?"":a).localeCompare(mktNama(b=="-"?"":b))});
+  var top='<div class="tgrsum">'+[2,3,4,5].map(function(n){return '<div><small>'+KOL[n][0]+' · '+KOL[n][1]+'</small><b>'+KS[n][0]+' anggota</b><small>'+rp(KS[n][1])+'</small></div>'}).join("")+'</div>';
+  if(!K.length)return top+'<div class="empty"><b>Tidak ada tunggakan</b>Semua pinjaman berjalan masih Kol 1 (lancar)'+(tagKol||q?' atau tidak cocok dengan filter':'')+'.</div>';
+  return top+K.map(function(k){var L=M[k],tk=L.reduce(function(a,o){return a+o.r.tung},0),dn=L.reduce(function(a,o){return a+o.r.denda},0),n=0;
+    var isi=[5,4,3,2].map(function(kn){var X=L.filter(function(o){return o.q.n==kn});if(!X.length)return "";X.sort(tagRsUrut);
+      return '<div class="tgsub k'+kn+'"><span>'+KOL[kn][0]+' · '+KOL[kn][1]+'</span><span>'+X.length+' anggota</span></div>'+X.map(function(o){var l=o.l;
+        return tagRsBaris(o,n++,'<small>'+(l.rs&&l.rs.n?'Resort '+ex(rsTxt(l.rs))+' · ':'')+tagTelatTx(l,o.q)+' · tunggakan '+rp(o.r.tung)+' + denda '+rp(o.r.denda)+'</small><span data-twa="'+l.id+'">'+tagWaSt(l)+'</span>')}).join("")}).join("");
+    return '<details class="tgrs" open><summary><div><b>Marketing '+ex(k=="-"?"belum ditentukan":mktNama(k))+'</b><small>Anggota yang menunggak (Kol 2 sampai Kol 5)</small></div><div class="tgrsn"><span>'+L.length+' anggota</span><span>Tunggakan <b>'+rp(tk)+'</b></span><span>Denda <b>'+rp(dn)+'</b></span><span class="tgbl">Total '+rp(tk+dn)+'</span></div></summary>'+isi+'</details>'}).join("")}
 function tagRsUrut(a,b){if(b.telat!=a.telat)return b.telat-a.telat;return String(a.l.nama).localeCompare(String(b.l.nama))}
 function tagRsHTML(A){var hr=tagRsHari(),cv=viewCab(),q=tagQ.trim().toLowerCase(),G={},K=[];
   var ok=function(o){return (!tagKol||(kolOf(o.l)||{}).n==tagKol)&&(!q||String(o.l.nama).toLowerCase().indexOf(q)>=0||o.l.id.toLowerCase().indexOf(q)>=0)};
@@ -1300,9 +1322,13 @@ function tagRsHTML(A){var hr=tagRsHari(),cv=viewCab(),q=tagQ.trim().toLowerCase(
   A.forEach(function(o){var l=o.l,rs=l.rs;if(rs&&rs.id&&+rs.h==hr){if(!G[rs.id]){G[rs.id]={id:rs.id,n:rs.n,mk:rs.id.split("|")[0],L:[]};K.push(rs.id)}if(ok(o))G[rs.id].L.push(tagRsInfo(o))}else if(!(rs&&rs.id)&&o.r.due.length&&ok(o))tanpa.push(tagRsInfo(o))});
   K.sort(function(a,b){var x=G[a],y=G[b],m=mktNama(x.mk).localeCompare(mktNama(y.mk));return m||String(x.n).localeCompare(String(y.n))});
   var tT=0,tM=0,tN=0;
-  var grp=function(g,judul,sub){g.L.sort(tagRsUrut);var tg=g.L.reduce(function(a,o){return a+(o.r.due.length?o.tot:0)+o.ph},0),ms=g.L.reduce(function(a,o){return a+o.ph},0),bl=g.L.filter(function(o){return o.r.due.length}).length;tT+=tg;tM+=ms;tN+=g.L.length;
-    return '<details class="tgrs" open><summary><div><b>'+judul+'</b><small>'+sub+'</small></div><div class="tgrsn"><span>'+g.L.length+' anggota</span><span>Target hari ini <b>'+rp(tg)+'</b></span><span class="tgsm">Sudah masuk hari ini <b>'+rp(ms)+'</b></span>'+(bl?'<span class="tgbl">'+bl+' belum bayar</span>':'')+'</div></summary>'+
-      (g.L.length?g.L.map(tagRsBaris).join(""):'<p class="mutp" style="margin:8px 0 0">Tidak ada pinjaman berjalan di resort ini'+(tagKol||q?' yang cocok dengan filter':'')+'.</p>')+'</details>'};
+  var hi=(function(){var d=new Date().getDay();return d==0?-1:d-1})()==hr;
+  var kat=function(o){return o.r.late?"telat":o.r.due.length?"hari":o.ph?"bayar":hi?"belum":"hari"};
+  var SUB=[["telat","Telat · paling lama di atas"],["hari",hi?"Jatuh tempo hari ini":"Tagihan hari "+HARI6[hr]],["bayar","Sudah bayar hari ini"],["belum","Belum jatuh tempo"]];
+  var grp=function(g,judul,sub){g.L.sort(tagRsUrut);var tg=g.L.reduce(function(a,o){return a+(o.r.due.length?o.tot:0)+o.ph},0),ms=g.L.reduce(function(a,o){return a+o.ph},0),bl=g.L.filter(function(o){return o.r.due.length}).length,nt=g.L.filter(function(o){return o.r.late}).length;tT+=tg;tM+=ms;tN+=g.L.length;
+    var n=0,isi=SUB.map(function(sb){var X=g.L.filter(function(o){return kat(o)==sb[0]});if(!X.length)return "";return '<div class="tgsub '+sb[0]+'"><span>'+sb[1]+'</span><span>'+X.length+' anggota</span></div>'+X.map(function(o){return tagRsBaris(o,n++)}).join("")}).join("");
+    return '<details class="tgrs" open><summary><div><b>'+judul+'</b><small>'+sub+'</small></div><div class="tgrsn"><span>'+g.L.length+' anggota</span><span>Target hari ini <b>'+rp(tg)+'</b></span><span class="tgsm">Sudah masuk <b>'+rp(ms)+'</b></span>'+(bl?'<span class="tgbl">'+bl+' belum bayar</span>':'')+(nt?'<span class="tgbl">'+nt+' telat</span>':'')+'</div></summary>'+
+      (g.L.length?isi:'<p class="mutp" style="margin:8px 0 0">Tidak ada pinjaman berjalan di resort ini'+(tagKol||q?' yang cocok dengan filter':'')+'.</p>')+'</details>'};
   var h=K.map(function(k){var g=G[k];return grp(g,ex(g.n)+' · '+HARI6[hr],'Marketing '+ex(mktNama(g.mk)))}).join("");
   if(tanpa.length)h+=grp({L:tanpa},'Belum punya resort','Pinjaman lama atau Karyawan HS yang jatuh tempo / terlambat');
   var top='<div class="tgrsum"><div><small>Resort hari '+HARI6[hr]+'</small><b>'+K.length+'</b></div><div><small>Anggota</small><b>'+tN+'</b></div><div><small>Target hari ini</small><b>'+rp(tT)+'</b></div><div><small>Sudah masuk hari ini</small><b>'+rp(tM)+'</b></div></div>';
@@ -3542,7 +3568,7 @@ function pwaAuto(){var c=pwaCfg(),t=today(),h=new Date().getHours();
 setInterval(pwaAuto,60000);setTimeout(pwaAuto,15000);
 /* Kotak "Pengingat WA hari ini" di Tagihan. */
 function pwaKotak(){return '<div id="pwabox"><p class="mutp" style="margin:0">Memuat pengingat WA hari ini...</p></div>'}
-function pwaSegar(){var b=document.getElementById("pwabox");if(b)b.innerHTML=pwaKotakIsi()}
+function pwaSegar(){var b=document.getElementById("pwabox");if(b)b.innerHTML=pwaKotakIsi();TWA_R=null;document.querySelectorAll("[data-twa]").forEach(function(e){var l=LOAN.filter(function(x){return x.id==e.dataset.twa})[0];if(l)e.innerHTML=tagWaSt(l)})}
 function pwaMuat(){if(!DB){setTimeout(pwaSegar,0);return}var t=today();pwaRef(t).get().then(function(sn){PWA_LOG=sn&&sn.exists?sn.data():null;pwaSegar()}).catch(function(){PWA_LOG=null;pwaSegar()})}
 function pwaBaris(L){return L.map(function(x){return '<details class="pwarow"><summary><b>'+ex(x.nama)+'</b> <span class="kol k'+x.n+'">Kol '+x.n+'</span> <small>'+ex(x.id)+' · '+ex(x.why)+(x.hp.length<9?' · <span style="color:#A12B3C">nomor HP belum diisi</span>':'')+'</small></summary><pre class="pwamsg">'+ex(x.msg)+'</pre></details>'}).join("")}
 function pwaKotakIsi(){var c=pwaCfg(),t=today(),g=PWA_LOG&&PWA_LOG.tg==t?PWA_LOG:null,own=ROLE=="Ketua (owner)",h="";
