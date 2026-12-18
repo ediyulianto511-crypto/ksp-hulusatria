@@ -201,6 +201,9 @@ main{margin-left:248px;min-height:100vh}
 .mgrid .pbtn small{display:block;font-size:12.5px;font-weight:500;opacity:.9;margin-top:2px}
 /* Tombol jenis pinjaman: warna dari kotak Dashboard */
 .mgrid .pbtn[data-model],.mgrid .pbtn[data-ck]{background:var(--mc);color:#fff;outline-color:var(--md)}
+.rsgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}.rscard{border:1px solid var(--line,#ddd);border-radius:10px;padding:10px 12px}.rsrow{display:grid;grid-template-columns:110px 1fr;align-items:center;gap:8px;padding:4px 0;margin:0}.rsrow span{font-weight:600}.rsrow input{width:100%;min-width:0}.rsrow input::placeholder{color:#aaa;font-weight:400}.rscard .rsrow:nth-child(2){border-bottom:1px solid var(--line,#ddd);padding-bottom:8px;margin-bottom:4px}
+.rgpick{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:14px}.rgbtn{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:14px 16px;border-radius:12px;border:2px solid #2F6DB5;background:#fff;color:#2F6DB5;cursor:pointer;font:inherit}.rgbtn small{color:var(--mut,#666);font-weight:400}.rgbtn[aria-pressed="true"]{background:#2F6DB5;color:#fff}.rgbtn[aria-pressed="true"] small{color:#e6eefa}
+.rggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}.rgk{border:1px solid var(--line,#ddd);border-radius:12px;overflow:hidden;background:#fff}.rgk h4{margin:0;padding:9px 14px;color:#fff;font-size:15px}.rgin{padding:6px 14px 10px}.rgin h5{margin:10px 0 2px;font-size:14px}.rgrow{text-transform:none;letter-spacing:normal;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:5px 0;border-bottom:1px dashed #eee;margin:0;font-weight:400}.rgrow *{text-transform:none}.rgrow i{display:block;font-style:normal;font-size:12px;color:var(--mut,#777)}.rgv{display:flex;align-items:center;gap:4px;flex:none}.rgv input{width:64px;min-width:0;text-align:right;padding:4px 6px}.rgv em{font-style:normal;width:14px}.rgnote{font-size:12.5px;color:#555;background:#FBF7F2;border-radius:8px;padding:8px 10px;margin:8px 0 0}
 .rl2{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}@media(max-width:700px){.rl2{grid-template-columns:1fr}}
 .kgrid{grid-template-columns:repeat(4,minmax(0,1fr))}.kgrid .pbtn{height:48px;color:#fff;background:var(--kc);opacity:.55}.kgrid .pbtn[aria-pressed="true"]{opacity:1}.kgrid .pbtn:nth-child(1){--kc:#55606B}.kgrid .pbtn:nth-child(2){--kc:#B8901E}.kgrid .pbtn:nth-child(3){--kc:#8C959E}.kgrid .pbtn:nth-child(4){--kc:#2F6DB5}
 .mgrid .pbtn[data-model="kk"],.mgrid .pbtn[data-ck="kk"]{--mc:#7A3E4B;--md:#5E2F3A}.mgrid .pbtn[data-model="mg"],.mgrid .pbtn[data-ck="mg"]{--mc:#D04B3B;--md:#B73F31}.mgrid .pbtn[data-model="dm"],.mgrid .pbtn[data-ck="dm"]{--mc:#3F9C55;--md:#33854A}.mgrid .pbtn[data-model="bl"],.mgrid .pbtn[data-ck="bl"]{--mc:#E08D1D;--md:#C67A17}.mgrid .pbtn[data-model="pg"],.mgrid .pbtn[data-ck="pg"]{--mc:#1F9FD0;--md:#1A89B4}
@@ -838,7 +841,7 @@ var MKV=["kk","mg"],KATN=["Platinum","Gold","Silver","Reguler"],NSMG=[10,12];
 /* Nilai awal Regulasi Mingguan dari Ketua (18-12-2026). Semua % dari plafon (realisasi pinjaman); denda % per hari dari angsuran telat. */
 var KATDEF=[10,15,20,30].map(function(b,i){return {v:2,min:"",max:"",bunga:b,basis:"total",prov:5,wajib:5,asr:1,mat:1,denda:2,bon:i==3?10:""}});
 /* Batas pinjaman Mingguan semua kategori (Ketua 18-12-2026): 300rb s/d 7jt, pinjaman pertama maks 2jt, kenaikan maks 50% dari pinjaman lalu. */
-var MGXDEF={min:300000,max:7000000,first:2000000,naik:50};
+var MGXDEF={min:300000,max:7000000,first:2000000,naik:50,dmax:30};
 function mgx(){var r=REG.mgx||{},o={};for(var k in MGXDEF)o[k]=r[k]===""||r[k]==null?MGXDEF[k]:+r[k];return o}
 function lastPin(no){var L=LOAN.filter(function(l){return l.no==no});L.sort(function(a,b){return a.tg<b.tg?-1:a.tg>b.tg?1:0});return L[L.length-1]}
 function mgBatas(no,v){var x=mgx(),a=MEM.filter(function(d){return d.no==no})[0],nik=a&&a.nik,ada=LOAN.some(function(l){return l.no==no||(nik&&l.nik==nik)})||(a&&+a.pjl>0),lp=lastPin(no);
@@ -901,6 +904,8 @@ function dendaB(l,asOf){if(l.pt)return 0;var sp=sisaP(l),pct=dendaPct(l);if(sp<=
   P.forEach(function(p){var t=p.imp?-1e9:hr(p.tg);if(t>t0){jalan(t);t0=t}acc=(+p.jml||0)>0?0:acc-(+p.denda||0);
     var v=+p.jml||0;for(var i=0;i<rem.length&&v>0;i++){var k=Math.min(v,rem[i]);rem[i]-=k;v-=k}});
   if(now>t0)jalan(now);
+  // Mingguan: denda yang dibebankan ke anggota paling banyak dmax% dari plafon (Ketua 18-12-2026), termasuk denda yang sudah dibayar.
+  if(l.model=="mg"){var dm=mgx().dmax;if(dm>0){var dbyr=PAY.filter(function(x){return x.id==l.id&&(x.imp||x.tg<=asOf)}).reduce(function(a,x){return a+(+x.denda||0)},0);acc=Math.min(acc,Math.max(0,(+l.pokok||0)*dm/100-dbyr))}}
   return Math.max(0,Math.round(acc))}
 function lunasOf(l,asOf){return sisaP(l)+dendaB(l,asOf)}
 function saldoLalu(no,asOf){return aktifPin(no).reduce(function(a,l){return a+lunasNet(l,asOf)},0)}
@@ -1322,7 +1327,9 @@ function bindPin(){
   $("#pcm").onchange=function(){$("#prekw").hidden=this.value!="Transfer";rekIsi()};
   $("#pa").onchange=function(){rekIsi();var a=MEM.filter(function(d){return d.no==noOf($("#pa").value)})[0];pinStat=a&&aktifPin(a.no).length?"lama":"baru";$("#pno").value=a?a.no:"";
     if(a){var lk=LOAN.filter(function(l){return l.no==a.no}).sort(function(x,y){return x.tg<y.tg?1:-1})[0],ms=$("#pmk"),rs=$("#prs");
-      if(lk&&rs&&lk.rs&&[].some.call(rs.options,function(o){return o.value==lk.rs.id})){rs.value=lk.rs.id;rsSet()}
+      var rk=mg&&rs&&a.kc?rsList().filter(function(x){return rsCocok(x.n,a.kc)&&[].some.call(rs.options,function(o){return o.value==x.id})}):[];
+      if(lk&&rs&&lk.rs&&[].some.call(rs.options,function(o){return o.value==lk.rs.id})&&(!a.kc||rsCocok(lk.rs.n,a.kc))){rs.value=lk.rs.id;rsSet()}
+      else if(rk.length){rs.value=rk[0].id;rsSet()}
       else if(lk&&lk.mkt&&ms&&!ms.disabled&&[].some.call(ms.options,function(o){return o.value==lk.mkt}))ms.value=lk.mkt;
       if(mg&&pinKat==null&&lk&&lk.kn&&KATN.indexOf(lk.kn)>=0){pinKat=KATN.indexOf(lk.kn);document.querySelectorAll("[data-pkat]").forEach(function(x){x.setAttribute("aria-pressed",String(+x.dataset.pkat==pinKat))})}}
     upd()};pinStat="baru";cbx("pa","Nama anggota (database)");
@@ -1341,6 +1348,7 @@ function bindPin(){
     var no=noOf($("#pa").value),a=MEM.filter(function(d){return d.no==no})[0],tg=$("#pt").value,o=$("#pmsg"),m="",v=dig($("#pp").value),n=+$("#pns").value,jam=null,rsv=$("#prs")?$("#prs").value:"",rs=rsList().filter(function(x){return x.id==rsv})[0];
     if(!isOwner())tg=today();if(!a)m="Pilih anggota.";else if(!tg)m="Isi tanggal realisasi.";else if(mg&&pinKat==null)m="Pilih kategori pinjaman (Platinum, Gold, Silver, atau Reguler).";else if(v<=0)m="Isi realisasi pinjaman.";else if(!n)m="Pilih jangka waktu.";
     if(!m&&mg&&rsList().length&&!rs)m="Pilih resort.";
+    if(!m&&mg&&rs&&a){if(!a.kc)m="Kecamatan anggota belum diisi. Lengkapi dulu data anggota, karena resort mengikuti kecamatan KTP.";else if(!rsCocok(rs.n,a.kc))m="Resort "+rs.n+" hanya untuk anggota dengan KTP kecamatan "+rs.n+". Kecamatan anggota ini: "+a.kc+".";}
     if(!m&&pinModel!="kk"&&mktList().length&&!$("#pmk").value)m="Pilih marketing lapangan.";
     if(!m&&pinTunda(no))m="Anggota ini masih punya proposal lama "+pinTunda(no).id+".";
     if(!m&&pinModel=="pg"){var jg=$("#pgj").value.trim(),jn=dig($("#pgn").value);if(!jg)m="Isi jenis barang jaminan.";else if(jn<=0)m="Isi taksiran nilai jaminan.";else jam={jenis:jg,nilai:jn,ket:$("#pgk").value.trim()}}
@@ -1609,6 +1617,10 @@ document.addEventListener("click",function(e){var b=e.target.closest&&e.target.c
   for(var i=PAY.length-1;i>=0;i--)if(PAY[i].ket==tk)PAY.splice(i,1);
   for(var j=TX.length-1;j>=0;j--)if(TX[j].ket==ket)TX.splice(j,1);LOAN.splice(LOAN.indexOf(l),1);if(edPJ==id)edPJ="";
   saveSoon();berhasil("Realisasi dibatalkan",id+" · "+l.nama);page()});
+/* Regulasi kerja dikelompokkan (Ketua 18-12-2026): pilih dulu kelompoknya, baru tampil aturan sejenis. Semua isian tetap ada di halaman (disembunyikan) supaya simpan tidak menghapus data. */
+var RGRP="",RGN=[["gaji","Pendapatan karyawan","Rumus penghasilan atau gaji karyawan"],["pin","Regulasi pinjaman","Jasa, potongan, ketentuan pinjaman, Daftar Resort"],["tib","Ketertiban karyawan","Peraturan ketertiban karyawan"]];
+function rgPilih(){return '<div class="rgpick">'+RGN.map(function(g){return '<button type="button" class="rgbtn" data-rgp="'+g[0]+'" aria-pressed="'+(RGRP==g[0])+'"><b>'+g[1]+'</b><small>'+g[2]+'</small></button>'}).join("")+'</div>'+(RGRP?"":'<p class="mutp" style="text-align:center">Pilih salah satu kelompok di atas.</p>')}
+function bindRgp(){document.querySelectorAll("[data-rgp]").forEach(function(b){b.onclick=function(){RGRP=RGRP==b.dataset.rgp?"":b.dataset.rgp;document.querySelectorAll("[data-rgp]").forEach(function(x){x.setAttribute("aria-pressed",x.dataset.rgp==RGRP)});document.querySelectorAll("[data-rgg]").forEach(function(x){x.hidden=x.dataset.rgg!=RGRP});var m=document.querySelector(".rgpick+.mutp");if(m)m.hidden=!!RGRP}})}
 function regPage(){
   var own=ROLE=="Ketua (owner)",dis=own?"":" disabled";
   var h='<form id="rform" novalidate>'+(own?"":'<div class="panel" style="margin-bottom:14px"><p class="mutp" style="margin:0">Regulasi pendapatan dan bunga hanya bisa diubah oleh Ketua (owner). Anda melihat aturan yang berlaku.</p></div>')+MKV.map(function(k){if(k=="mg")return katPanel(dis);var m=MODEL[k],T=(REG.m&&REG.m[k]&&REG.m[k].tier)||[],pw=POT[k].indexOf("wajib")>=0,d=RDEF[k];
@@ -1624,24 +1636,44 @@ function regPage(){
   flash="";return h;
 }
 /* Kategori pinjaman Mingguan (Ketua 18-12-2026): Platinum, Gold, Silver, Reguler. Disimpan di REG.m.mg.tier[0..3]. */
+/* Regulasi pinjaman Mingguan ditulis seperti naskah Ketua (18-12-2026): per kategori A-D ada 1. Potongan, 2. Ketentuan; lalu Regulasi Pinjaman Mingguan HS. */
+var KATW=["#55606B","#B8901E","#8C959E","#2F6DB5"];
 function katPanel(dis){
-  var rows=KATN.map(function(nm,i){var t=katT(i),v=function(x){return t[x]==null?"":t[x]},id=function(x){return "r_mg_t"+i+"_"+x};
-    var inp=function(x,ph,val,mode,w){return '<td><input id="'+id(x)+'" type="text" inputmode="'+(mode||"decimal")+'" placeholder="'+ph+'" value="'+val+'"'+dis+' style="min-width:'+(w||80)+'px;width:'+(w||80)+'px"></td>'};
-    var nIn='<td class="c" style="white-space:nowrap">10x / 12x</td>';
-    var bg=v("bunga"),bo=v("bon");
-    return '<tr><td><b>'+nm+'</b></td>'+inp("min","Dari (Rp)",fmtRp(v("min")),"numeric",120)+inp("max","Sampai (Rp)",fmtRp(v("max")),"numeric",120)+nIn+inp("bunga","%",bg)+inp("prov","%",v("prov"))+inp("wajib","%",v("wajib"))+inp("asr","%",v("asr"))+inp("mat","%",v("mat"))+inp("denda","%",v("denda"))+(i==3?inp("bon","%",bo):'<td class="c">-</td>')+"</tr>"}).join("");
-  return '<div class="panel" style="margin-bottom:14px"><div class="phead hc" style="'+hcSt("mg")+'"><div><h3>Kategori pinjaman Mingguan</h3><p>Angsuran tiap minggu. Kategori dipilih Administrasi saat realisasi, sesuai lembar persetujuan.</p></div></div>'+
-  '<p class="mutp" style="margin:0 0 8px">Geser tabel ke kanan. Jasa dihitung flat dari realisasi pinjaman untuk seluruh jangka waktu. Semua persen dihitung dari plafon (realisasi pinjaman). Potongan saat pencairan: administrasi, simpanan wajib, asuransi, materai. Denda per hari dari angsuran yang telat. Batas plafon boleh dikosongkan.</p><div class="tblw"><table class="tbl wide"><thead><tr><th>Kategori</th><th>Plafon dari (Rp, boleh kosong)</th><th>Sampai (Rp)</th><th>Jangka waktu (baku)</th><th>Jasa tetap (% plafon)</th><th>Administrasi (%)</th><th>Simpanan wajib (%)</th><th>Asuransi (%)</th><th>Materai (%)</th><th>Denda harian (%)</th><th>Pengembalian tepat waktu (%)</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
-  (function(){var x=mgx(),f=function(id,lb,v,sx){return '<div><label for="'+id+'">'+lb+'</label><div class="field"><input id="'+id+'" type="text" inputmode="numeric" value="'+v+'"'+dis+'>'+(sx?'<span style="padding:0 14px;color:var(--mut)">'+sx+'</span>':'')+'</div></div>'};return '<div class="fg" style="margin-top:12px">'+f("r_mgx_min","Pinjaman paling kecil (Rp)",fmtRp(x.min))+f("r_mgx_max","Pinjaman paling besar (Rp)",fmtRp(x.max))+f("r_mgx_first","Pinjaman pertama maksimal (Rp)",fmtRp(x.first))+f("r_mgx_naik","Kenaikan maksimal dari pinjaman lalu",pctTx(x.naik),"%")+'</div><p class="mutp" style="margin:4px 0 0">Berlaku untuk semua kategori. Anggota Kol 3 ke atas tidak bisa top up (lihat Syarat top up per kolektibilitas).</p>'})()+
-  '<p class="mutp" style="margin:8px 0 0"><b>Pengembalian Reguler:</b> kalau semua angsuran masuk sesuai (penuh, tepat waktu, tanpa denda), persentase ini dari plafon mengurangi saldo pinjaman, terpakai saat top up atau pelunasan (atau angsuran terakhir). Sekali terlambat, pengembalian hangus. Contoh: pinjam Rp1.000.000, jasa 30% = Rp300.000, pengembalian 10% = Rp100.000.</p></div>'}
+  var cards=KATN.map(function(nm,i){var t=katT(i),v=function(x){return t[x]==null?"":pctTx(t[x])},id=function(x){return "r_mg_t"+i+"_"+x};
+    var row=function(x,lb,ket){return '<label class="rgrow" for="'+id(x)+'"><span>'+lb+(ket?'<i>'+ket+'</i>':'')+'</span><span class="rgv"><input id="'+id(x)+'" type="text" inputmode="decimal" placeholder="%" value="'+v(x)+'"'+dis+'><em>%</em></span></label>'};
+    return '<div class="rgk"><h4 style="background:'+KATW[i]+'">'+"ABCD"[i]+'. Kategori '+nm+' ('+"ABCD"[i]+')</h4><div class="rgin"><h5>1. Potongan</h5>'+
+      row("prov","Administrasi","dari plafon")+row("wajib","Simpanan wajib","dari plafon")+row("asr","Asuransi","dari plafon")+row("mat","Materai","dari plafon")+
+      '<h5>2. Ketentuan</h5>'+row("bunga","Jasa tetap","dari plafon")+'<div class="rgrow"><span>Jangka waktu</span><b>10 dan 12 (minggu)</b></div>'+row("denda","Denda keterlambatan","per hari dari angsuran")+
+      (i==3?row("bon","Pengembalian tepat waktu","dari plafon")+'<p class="rgnote">Ketentuan kategori ini: apabila angsuran masuk sesuai (tanpa denda), anggota mendapat pengembalian dari plafon yang digunakan untuk mengurangi saldo pinjaman pada waktu top up atau pelunasan.</p>':"")+'</div></div>'}).join("");
+  var x=mgx(),f=function(id,lb,val,pc){return '<label class="rgrow" for="'+id+'"><span>'+lb+'</span><span class="rgv"><input id="'+id+'" type="text" inputmode="'+(pc?"decimal":"numeric")+'" value="'+val+'"'+dis+(pc?'':' style="width:120px"')+'><em>'+(pc?"%":"")+'</em></span></label>'};
+  return '<div class="panel" style="margin-bottom:14px"><div class="phead hc" style="'+hcSt("mg")+'"><div><h3>Regulasi pinjaman mingguan</h3><p>Kategori dipilih Administrasi saat realisasi. Semua persen dihitung dari plafon (realisasi pinjaman).</p></div></div><div class="rggrid">'+cards+'</div>'+
+  '<div class="rgk" style="margin-top:12px"><h4 style="background:#2E7D4F">Regulasi Pinjaman Mingguan HS</h4><div class="rgin"><p class="rgnote" style="margin-top:0">Berlaku untuk semua kategori.</p>'+
+  f("r_mgx_min","Pinjaman paling kecil (Rp)",fmtRp(x.min))+f("r_mgx_max","Pinjaman paling besar (Rp)",fmtRp(x.max))+f("r_mgx_first","Pinjaman pertama maksimal (Rp)",fmtRp(x.first))+f("r_mgx_naik","Kenaikan pinjaman maksimal dari pinjaman lalu",pctTx(x.naik),1)+
+  '<div class="rgrow"><span>Kualitas anggota Kol 3</span><b>tidak bisa top up</b></div>'+f("r_mgx_dmax","Batas maksimal denda keterlambatan yang dibebankan ke anggota (dari plafon)",pctTx(x.dmax),1)+'</div></div></div>'}
 /* Resort (Ketua 18-12-2026): kelompok tagihan per hari. Tiap marketing lapangan memegang 6 resort, Senin sampai Sabtu. REG.rs[no karyawan] = [6 nama]. */
 var HARI6=["Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"];
 function rsOf(mk){var r=(REG.rs||{})[mk];return Array.isArray(r)?r:[]}
 function rsList(){var L=[];mktList().forEach(function(k){rsOf(k.no).forEach(function(n,h){if(n)L.push({id:k.no+"|"+h,mk:k.no,mkn:k.nama,h:h,n:n,cab:k.cab})})});return L}
+/* Nama resort = nama kecamatan (Ketua 18-12-2026): resort hanya boleh merealisasi anggota yang KTP-nya di kecamatan itu. */
+function rsNorm(t){return String(t||"").toLowerCase().replace(/^\s*(kec\.?|kecamatan)\s*/,"").replace(/[^a-z0-9]/g,"")}
+function rsCocok(n,kc){return !!n&&rsNorm(n)==rsNorm(kc)}
 function rsTxt(r){return r?r.n+" · "+HARI6[r.h]:"-"}
-function rsPanel(dis){var cv=viewCab(),L=mktList().filter(function(k){return !cv||cabNorm(k.cab)==cv});
-  return '<div class="panel" style="margin-bottom:14px"><div class="phead hc" style="--hb:#2F6DB5;--hf:#fff"><div><h3>Resort marketing lapangan</h3><p>Kelompok tagihan per hari. Tiap marketing memegang 6 resort, Senin sampai Sabtu.</p></div></div>'+
-  (L.length?'<p class="mutp" style="margin:0 0 8px">Isi nama resort (biasanya nama kecamatan atau desa). Kosongkan hari yang tidak ada tagihan.</p><div class="tblw"><table class="tbl wide"><thead><tr><th>Marketing lapangan</th>'+HARI6.map(function(h){return "<th>"+h+"</th>"}).join("")+'</tr></thead><tbody>'+L.map(function(k){var R=rsOf(k.no);return '<tr><td><b>'+ex(k.nama)+'</b><br><small>'+ex(cabNorm(k.cab))+'</small></td>'+HARI6.map(function(h,i){return '<td><input data-rs="'+ex(k.no)+'" data-rsh="'+i+'" type="text" placeholder="Nama resort" value="'+ex(R[i]||"")+'"'+dis+' style="min-width:130px;width:130px" aria-label="Resort '+h+' '+ex(k.nama)+'"></td>'}).join("")+'</tr>'}).join("")+'</tbody></table></div>':'<div class="empty"><b>Belum ada karyawan Marketing Lapangan</b>Tambahkan dulu di menu Karyawan.</div>')+'</div>'}
+function rsPanel(dis){var cv=viewCab(),L=mktList().filter(function(k){return !cv||cabNorm(k.cab)==cv}),D=L.filter(function(k){return rsOf(k.no).some(Boolean)});
+  return '<div class="panel" style="margin-bottom:14px"><div class="phead hc" style="--hb:#2F6DB5;--hf:#fff"><div><h3>Daftar Resort</h3><p>Kelompok tagihan per hari. Tiap marketing memegang 6 resort, Senin sampai Sabtu.</p></div></div>'+
+  (L.length?'<p class="mutp" style="margin:0 0 8px">Nama resort harus sama persis dengan nama kecamatan, karena resort hanya bisa merealisasi anggota yang KTP-nya di kecamatan itu. Kosongkan hari yang tidak ada tagihan.</p><div class="rsgrid" id="rsgrid">'+D.map(function(k,i){return rsCard(i,k.no,dis)}).join("")+'</div>'+(dis?"":'<button class="btn ghost" type="button" id="rsadd" style="max-width:260px;margin-top:10px">+ Tambah marketing</button>'):'<div class="empty"><b>Belum ada karyawan Marketing Lapangan</b>Tambahkan dulu di menu Karyawan.</div>')+'</div>'}
+function rsCard(i,no,dis){var cv=viewCab(),L=mktList().filter(function(k){return !cv||cabNorm(k.cab)==cv}),k=L.filter(function(x){return x.no==no})[0],R=rsOf(no);
+  return '<div class="rscard" data-rsc><div class="rsrow"><span>Kantor cabang</span><b data-rscab>'+ex(k?cabNorm(k.cab):"-")+'</b></div><label class="rsrow"><span data-rsnum>Marketing '+(i+1)+'</span><select data-rsm'+dis+' aria-label="Nama marketing"><option value="">Pilih nama karyawan</option>'+L.map(function(x){return '<option value="'+ex(x.no)+'"'+(x.no==no?" selected":"")+' data-c="'+ex(cabNorm(x.cab))+'">'+ex(x.nama)+'</option>'}).join("")+'</select></label>'+
+  HARI6.map(function(h,j){return '<label class="rsrow"><span>'+h+'</span><input data-rsh="'+j+'" type="text" placeholder="Nama kecamatan" value="'+ex(R[j]||"")+'"'+dis+' aria-label="Resort '+h+'"></label>'}).join("")+(dis?"":'<button class="lnk" type="button" data-rsdel style="color:#A12B3C;margin-top:6px">Hapus marketing ini</button>')+'</div>'}
+function rsNomor(){document.querySelectorAll("#rsgrid [data-rsnum]").forEach(function(e,i){e.textContent="Marketing "+(i+1)})}
+function bindRs(){var g=$("#rsgrid");if(!g)return;
+  var tie=function(c){var s=c.querySelector("[data-rsm]");if(s)s.onchange=function(){var o=s.options[s.selectedIndex];c.querySelector("[data-rscab]").textContent=o&&o.value?o.dataset.c:"-"};var d=c.querySelector("[data-rsdel]");if(d)d.onclick=function(){c.remove();rsNomor()}};
+  g.querySelectorAll("[data-rsc]").forEach(tie);
+  var ad=$("#rsadd");if(ad)ad.onclick=function(){var t=document.createElement("div");t.innerHTML=rsCard(g.children.length,"","");var c=t.firstChild;g.appendChild(c);tie(c);c.querySelector("[data-rsm]").focus()}}
+/* Ambil isian Daftar Resort. Marketing di cabang lain (tidak tampil) tetap disimpan apa adanya. */
+function rsBaca(){var RS={},cv=viewCab(),err="";Object.keys(REG.rs||{}).forEach(function(k){var x=KAR.filter(function(q){return q.no==k})[0];if(cv&&(!x||cabNorm(x.cab)!=cv))RS[k]=REG.rs[k]});
+  document.querySelectorAll("#rsgrid [data-rsc]").forEach(function(c,i){var m=c.querySelector("[data-rsm]").value,a=["","","","","",""];c.querySelectorAll("[data-rsh]").forEach(function(e){a[+e.dataset.rsh]=e.value.trim()});
+    if(!m){if(a.some(Boolean)&&!err)err="Pilih nama karyawan untuk Marketing "+(i+1)+".";return}if(RS[m]&&!err)err="Nama marketing dipilih dua kali.";RS[m]=a});
+  return {rs:RS,err:err}}
 /* Warna kepala panel di halaman Regulasi: hijau, merah, biru, kuning, lalu berulang dari hijau. Huruf putih. */
 var HCOL=["#00A65A","#DD4B39","#00C0EF","#F39C12"],HCK={kk:0,mg:1,dm:2,bl:3,pg:4,apv:5,tk:6,gaji:7};
 function hcSt(k){return "--hb:"+HCOL[(HCK[k]||0)%4]+";--hf:#FFFFFF"}
@@ -1676,8 +1708,8 @@ function bindReg(){
       M[k]=r});
     var TK={};if(!er)[1,2].forEach(function(n){if(er)return;var e=$("#r_tk"+n),v=e?e.value.trim():"";if(!v){TK["k"+n]="";return}var x=num(v);if(!(x>0&&x<=100)){er="Syarat top up Kol "+n+" harus lebih dari 0 dan paling besar 100%.";return}TK["k"+n]=x});var be=$("#r_tkb");TK.blk=be?(be.value===""?"":+be.value):tkBlk();
     if(er){o.className="err";o.textContent=er;return}
-    var RS={};document.querySelectorAll("[data-rs]").forEach(function(e){var a=RS[e.dataset.rs]=RS[e.dataset.rs]||["","","","","",""];a[+e.dataset.rsh]=e.value.trim()});Object.keys(REG.rs||{}).forEach(function(k){if(!RS[k])RS[k]=REG.rs[k]});
-    var MX={};if($("#r_mgx_min")){MX={min:dig($("#r_mgx_min").value),max:dig($("#r_mgx_max").value),first:dig($("#r_mgx_first").value),naik:num($("#r_mgx_naik").value)};if(!(MX.min>0&&MX.max>=MX.min)){o.className="err";o.textContent="Batas pinjaman Mingguan: paling kecil harus di bawah paling besar.";return}}else MX=REG.mgx;
+    var rb=rsBaca(),RS=rb.rs;if(rb.err){o.className="err";o.textContent="Daftar Resort: "+rb.err;return}
+    var MX={};if($("#r_mgx_min")){MX={min:dig($("#r_mgx_min").value),max:dig($("#r_mgx_max").value),first:dig($("#r_mgx_first").value),naik:num($("#r_mgx_naik").value),dmax:num($("#r_mgx_dmax").value)};if(!(MX.min>0&&MX.max>=MX.min)){o.className="err";o.textContent="Batas pinjaman Mingguan: paling kecil harus di bawah paling besar.";return}}else MX=REG.mgx;
     REG={m:M,gaji:REG.gaji,tk:TK,apv:REG.apv,rs:RS,mgx:MX};flash="Regulasi tersimpan.";berhasil("Regulasi berhasil disimpan",flash);page()};
 }
 function katSimpan(){var r={tier:[]},old=(REG.m&&REG.m.mg)||{};for(var x in old)if(x!="tier")r[x]=old[x];
@@ -1908,7 +1940,7 @@ function bukuAngHtml(no){var a=MEM.filter(function(d){return d.no==no})[0]||{no:
   var kop='<div class="kop">'+kopLogo(44)+'<div style="flex:1;text-align:center;padding-right:72px"><div style="font-size:17px;font-weight:700;letter-spacing:.06em">KSP HULUSATRIA MADANI</div><div style="font-size:9px">Badan hukum No. 007233/BH/M.KUKM.2/I/2018 · PAD No. AHU-0004158.AH.01.28.TAHUN 2021</div><div style="font-size:10px">'+ex(ci.al||"Desa Medayu RT.01 RW.02, Kec. Wanadadi, Kab. Banjarnegara")+(ci.hp?" · HP "+ex(ci.hp):"")+"</div></div></div>";
   var ft='<div class="ft">Kantor buka Senin–Sabtu 08.00–19.00 (Minggu dan hari libur tutup) · Konfirmasi: <b>0822-3484-1989</b> (WA/telepon)</div>';
   // Bukaan 1 atas: data anggota.
-  var h1='<div class="hl">'+kop+'<div class="band">BUKU ANGGOTA</div><div class="bx"><h5>DATA ANGGOTA</h5><table class="kv">'+kv("Nama",'<b>'+ex(a.nama||"")+'</b>')+kv("No. anggota",'<b>'+ex(no)+'</b>')+kv("NIK",ex(a.nik||"-"))+kv("Alamat",al)+kv("No. HP / WA",ex(a.hp||"-"))+kv("Kantor",ex(cb||"-"))+kv("Tanggal masuk",a.dt?tgl(new Date(a.dt).toISOString().slice(0,10)):"-")+kv("Nomor buku","Buku ke-"+bk+" (pinjaman ke-"+(k0+1)+" s/d ke-"+(k0+5)+")")+"</table></div>"+
+  var h1='<div class="hl">'+kop+'<div class="band">BUKU ANGGOTA</div><div class="bx"><h5>DATA ANGGOTA</h5><table class="kv">'+kv("Nama",'<b>'+ex(a.nama||"")+'</b>')+kv("No. anggota",'<b>'+ex(no)+'</b>')+kv("NIK",ex(a.nik||"-"))+kv("Alamat",al)+kv("No. HP / WA",ex(a.hp||"-"))+kv("Kantor",ex(cb||"-"))+(l0&&l0.mkt?kv("Marketing",ex(mktNama(l0.mkt))+(l0.rs&&l0.rs.n?" · Resort "+ex(rsTxt(l0.rs)):"")):"")+kv("Tanggal masuk",a.dt?tgl(new Date(a.dt).toISOString().slice(0,10)):"-")+kv("Nomor buku","Buku ke-"+bk+" (pinjaman ke-"+(k0+1)+" s/d ke-"+(k0+5)+")")+"</table></div>"+
     (typeof STRUK_REK=="string"&&STRUK_REK?'<div class="rek">Rekening resmi KSP: <b>'+ex(STRUK_REK)+"</b></div>":"")+ft+"</div>";
   // Bukaan 1 bawah: ketentuan pinjaman.
   var h2='<div class="hl"><div class="jd">KETENTUAN PINJAMAN</div><ol>'+
@@ -2723,7 +2755,7 @@ function page(){
   }else if(cur=="lap6"){
     h+=lapCabang();
   }else if(cur=="set2"){
-    h+=regPage()+gajiRegHTML();
+    h+=rgPilih()+'<div data-rgg="gaji"'+(RGRP=="gaji"?"":" hidden")+'>'+gajiRegHTML()+'</div><div data-rgg="pin"'+(RGRP=="pin"?"":" hidden")+'>'+regPage()+'</div><div data-rgg="tib"'+(RGRP=="tib"?"":" hidden")+'><div class="panel"><div class="empty"><b>Belum ada peraturan ketertiban karyawan</b>Kirim isi peraturannya, nanti kita tambahkan di sini.</div></div></div>';
   }else if(cur=="set4"){
     h+=cabPage();
   }else if(cur=="set5"){
@@ -2731,7 +2763,7 @@ function page(){
   }else{
     h+='<div class="panel"><div class="empty"><b>Halaman ini dibuat di tahap berikutnya</b>Kirim rincian isi halaman '+esc(t)+" dan kita tambahkan bertahap.</div></div>";
   }
-  $("#view").innerHTML=h;if(cur=="pmt1"||cur=="pmt2")bindPmt();if(cur=="ang1"||cur=="ang2"){if($("#mform"))bindForm();if($("#anglist"))bindAng2();bindBuku()}if(cur=="sim1")bindSimTrans();if(cur=="pin1")bindPin();if(cur=="pin2")bindEd();if(cur=="pin3"){bindReal();bindRpf();bindPin()}if(cur=="pin4")bindEd();if(cur=="set2"){bindReg();bindGajiReg();bindApv()}if(cur=="set4")bindCab();if(cur=="set5")bindLog();if(cur=="lap5")bindGaji();if(cur=="lap4"||cur=="lap7")bindHK();if(cur=="kar1")bindForm(true);if(cur=="kar2")bindHak();if(cur=="kar3")bindMut();if(cur=="tag1")bindTag();if(cur=="tag2")bindTag2();if(cur=="kel1")bindBu();if(cur=="lap1"||cur=="lap2"||cur=="lap3")bindLap();
+  $("#view").innerHTML=h;if(cur=="pmt1"||cur=="pmt2")bindPmt();if(cur=="ang1"||cur=="ang2"){if($("#mform"))bindForm();if($("#anglist"))bindAng2();bindBuku()}if(cur=="sim1")bindSimTrans();if(cur=="pin1")bindPin();if(cur=="pin2")bindEd();if(cur=="pin3"){bindReal();bindRpf();bindPin()}if(cur=="pin4")bindEd();if(cur=="set2"){bindRgp();bindRs();bindReg();bindGajiReg();bindApv()}if(cur=="set4")bindCab();if(cur=="set5")bindLog();if(cur=="lap5")bindGaji();if(cur=="lap4"||cur=="lap7")bindHK();if(cur=="kar1")bindForm(true);if(cur=="kar2")bindHak();if(cur=="kar3")bindMut();if(cur=="tag1")bindTag();if(cur=="tag2")bindTag2();if(cur=="kel1")bindBu();if(cur=="lap1"||cur=="lap2"||cur=="lap3")bindLap();
 }
 /* ===== Laporan perbandingan cabang (satu baris per cabang + total) ===== */
 function lapCabang(){var bl=today().slice(0,7),LC={};LOAN.forEach(function(l){LC[l.id]=l});
@@ -3161,8 +3193,8 @@ function kartuGambar(l,cetak){
   var a=MEM.filter(function(d){return d.no==l.no})[0]||{},I=kartuData(l),m=mdl(l),per=m.hari==7?"minggu":m.hari==14?"2 minggu":"bulan";
   var dend=dendaB(l,today()),bd=sisaP(l)>0?bdInfo(l,today()):null,pbK=bd?bd.pb:0,sisa=Math.max(0,sisaP(l)-pbK),lunas=sisaP(l)<=0;
   var W=720,RH=40,kq=sisaP(l)>0?kolOf(l):null,
-    info=[["Nama anggota",l.nama||a.nama||""],["No. anggota",l.no||""],["No. pinjaman",l.id],["Kualitas pinjaman",kq?kq.kode+" · "+kq.nama:pinStatus(l)],
-      ["Tipe pinjaman","Pinjaman "+m.n],["Tanggal realisasi",tgl(l.tg)],["Realisasi pinjaman",rp(+l.pokok||0)],["Jangka waktu",l.tenor+(m.hari==7?" minggu":m.hari==14?" × 2 minggu":" bulan")],["Jumlah angsuran",rp(+l.ang||0)+" / "+per],["Jumlah pengembalian",rp(tagih(l)-pbK),pbK?"pokok + bunga diakui "+bd.n+" kali, bertambah tiap bulan sampai "+rp(tagih(l)):"bila tidak pernah melewati jatuh bayar, tanpa denda"]];
+    info=[["Nama anggota",l.nama||a.nama||""],["No. anggota",l.no||""],["No. pinjaman",l.id],["Marketing",mktNama(l.mkt)]].concat(l.rs&&l.rs.n?[["Resort",rsTxt(l.rs)]]:[]).concat([["Kualitas pinjaman",kq?kq.kode+" · "+kq.nama:pinStatus(l)],
+      ["Tipe pinjaman","Pinjaman "+m.n],["Tanggal realisasi",tgl(l.tg)],["Realisasi pinjaman",rp(+l.pokok||0)],["Jangka waktu",l.tenor+(m.hari==7?" minggu":m.hari==14?" × 2 minggu":" bulan")],["Jumlah angsuran",rp(+l.ang||0)+" / "+per],["Jumlah pengembalian",rp(tagih(l)-pbK),pbK?"pokok + bunga diakui "+bd.n+" kali, bertambah tiap bulan sampai "+rp(tagih(l)):"bila tidak pernah melewati jatuh bayar, tanpa denda"]]);
   var H=212+84+42+info.length*40+92+30+30+78+I.length*RH+30+8*44+4*30+150+(lunas?0:50)+(pbK?2*44+60:0);
   var c=document.createElement("canvas"),x=c.getContext("2d");c.width=W*STRUK_S;c.height=H*STRUK_S;x.setTransform(STRUK_S,0,0,STRUK_S,0,0);x.fillStyle="#fff";x.fillRect(0,0,W,H);
   var U="#7A3E4B",B="#F3E6E9",ada=STRUK_LOGO.complete&&STRUK_LOGO.naturalWidth>0;
