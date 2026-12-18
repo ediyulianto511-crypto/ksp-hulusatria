@@ -1324,7 +1324,9 @@ function bindPin(){
   $("#pcm").onchange=function(){$("#prekw").hidden=this.value!="Transfer";rekIsi()};
   $("#pa").onchange=function(){rekIsi();var a=MEM.filter(function(d){return d.no==noOf($("#pa").value)})[0];pinStat=a&&aktifPin(a.no).length?"lama":"baru";$("#pno").value=a?a.no:"";
     if(a){var lk=LOAN.filter(function(l){return l.no==a.no}).sort(function(x,y){return x.tg<y.tg?1:-1})[0],ms=$("#pmk"),rs=$("#prs");
-      if(lk&&rs&&lk.rs&&[].some.call(rs.options,function(o){return o.value==lk.rs.id})){rs.value=lk.rs.id;rsSet()}
+      var rk=mg&&rs&&a.kc?rsList().filter(function(x){return rsCocok(x.n,a.kc)&&[].some.call(rs.options,function(o){return o.value==x.id})}):[];
+      if(lk&&rs&&lk.rs&&[].some.call(rs.options,function(o){return o.value==lk.rs.id})&&(!a.kc||rsCocok(lk.rs.n,a.kc))){rs.value=lk.rs.id;rsSet()}
+      else if(rk.length){rs.value=rk[0].id;rsSet()}
       else if(lk&&lk.mkt&&ms&&!ms.disabled&&[].some.call(ms.options,function(o){return o.value==lk.mkt}))ms.value=lk.mkt;
       if(mg&&pinKat==null&&lk&&lk.kn&&KATN.indexOf(lk.kn)>=0){pinKat=KATN.indexOf(lk.kn);document.querySelectorAll("[data-pkat]").forEach(function(x){x.setAttribute("aria-pressed",String(+x.dataset.pkat==pinKat))})}}
     upd()};pinStat="baru";cbx("pa","Nama anggota (database)");
@@ -1343,6 +1345,7 @@ function bindPin(){
     var no=noOf($("#pa").value),a=MEM.filter(function(d){return d.no==no})[0],tg=$("#pt").value,o=$("#pmsg"),m="",v=dig($("#pp").value),n=+$("#pns").value,jam=null,rsv=$("#prs")?$("#prs").value:"",rs=rsList().filter(function(x){return x.id==rsv})[0];
     if(!isOwner())tg=today();if(!a)m="Pilih anggota.";else if(!tg)m="Isi tanggal realisasi.";else if(mg&&pinKat==null)m="Pilih kategori pinjaman (Platinum, Gold, Silver, atau Reguler).";else if(v<=0)m="Isi realisasi pinjaman.";else if(!n)m="Pilih jangka waktu.";
     if(!m&&mg&&rsList().length&&!rs)m="Pilih resort.";
+    if(!m&&mg&&rs&&a){if(!a.kc)m="Kecamatan anggota belum diisi. Lengkapi dulu data anggota, karena resort mengikuti kecamatan KTP.";else if(!rsCocok(rs.n,a.kc))m="Resort "+rs.n+" hanya untuk anggota dengan KTP kecamatan "+rs.n+". Kecamatan anggota ini: "+a.kc+".";}
     if(!m&&pinModel!="kk"&&mktList().length&&!$("#pmk").value)m="Pilih marketing lapangan.";
     if(!m&&pinTunda(no))m="Anggota ini masih punya proposal lama "+pinTunda(no).id+".";
     if(!m&&pinModel=="pg"){var jg=$("#pgj").value.trim(),jn=dig($("#pgn").value);if(!jg)m="Isi jenis barang jaminan.";else if(jn<=0)m="Isi taksiran nilai jaminan.";else jam={jenis:jg,nilai:jn,ket:$("#pgk").value.trim()}}
@@ -1644,10 +1647,13 @@ function katPanel(dis){
 var HARI6=["Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"];
 function rsOf(mk){var r=(REG.rs||{})[mk];return Array.isArray(r)?r:[]}
 function rsList(){var L=[];mktList().forEach(function(k){rsOf(k.no).forEach(function(n,h){if(n)L.push({id:k.no+"|"+h,mk:k.no,mkn:k.nama,h:h,n:n,cab:k.cab})})});return L}
+/* Nama resort = nama kecamatan (Ketua 18-12-2026): resort hanya boleh merealisasi anggota yang KTP-nya di kecamatan itu. */
+function rsNorm(t){return String(t||"").toLowerCase().replace(/^\s*(kec\.?|kecamatan)\s*/,"").replace(/[^a-z0-9]/g,"")}
+function rsCocok(n,kc){return !!n&&rsNorm(n)==rsNorm(kc)}
 function rsTxt(r){return r?r.n+" · "+HARI6[r.h]:"-"}
 function rsPanel(dis){var cv=viewCab(),L=mktList().filter(function(k){return !cv||cabNorm(k.cab)==cv});
   return '<div class="panel" style="margin-bottom:14px"><div class="phead hc" style="--hb:#2F6DB5;--hf:#fff"><div><h3>Daftar Resort</h3><p>Kelompok tagihan per hari. Tiap marketing memegang 6 resort, Senin sampai Sabtu.</p></div></div>'+
-  (L.length?'<p class="mutp" style="margin:0 0 8px">Isi nama resort (biasanya nama kecamatan atau desa). Kosongkan hari yang tidak ada tagihan.</p><div class="rsgrid">'+L.map(function(k){var R=rsOf(k.no);return '<div class="rscard"><div class="rsrow"><span>Kantor cabang</span><b>'+ex(cabNorm(k.cab))+'</b></div><div class="rsrow"><span>Marketing</span><b>'+ex(k.nama)+'</b></div>'+HARI6.map(function(h,i){return '<label class="rsrow"><span>'+h+'</span><input data-rs="'+ex(k.no)+'" data-rsh="'+i+'" type="text" placeholder="Nama resort" value="'+ex(R[i]||"")+'"'+dis+' aria-label="Resort '+h+' '+ex(k.nama)+'"></label>'}).join("")+'</div>'}).join("")+'</div>':'<div class="empty"><b>Belum ada karyawan Marketing Lapangan</b>Tambahkan dulu di menu Karyawan.</div>')+'</div>'}
+  (L.length?'<p class="mutp" style="margin:0 0 8px">Nama resort harus sama persis dengan nama kecamatan, karena resort hanya bisa merealisasi anggota yang KTP-nya di kecamatan itu. Kosongkan hari yang tidak ada tagihan.</p><div class="rsgrid">'+L.map(function(k){var R=rsOf(k.no);return '<div class="rscard"><div class="rsrow"><span>Kantor cabang</span><b>'+ex(cabNorm(k.cab))+'</b></div><div class="rsrow"><span>Marketing</span><b>'+ex(k.nama)+'</b></div>'+HARI6.map(function(h,i){return '<label class="rsrow"><span>'+h+'</span><input data-rs="'+ex(k.no)+'" data-rsh="'+i+'" type="text" placeholder="Nama resort" value="'+ex(R[i]||"")+'"'+dis+' aria-label="Resort '+h+' '+ex(k.nama)+'"></label>'}).join("")+'</div>'}).join("")+'</div>':'<div class="empty"><b>Belum ada karyawan Marketing Lapangan</b>Tambahkan dulu di menu Karyawan.</div>')+'</div>'}
 /* Warna kepala panel di halaman Regulasi: hijau, merah, biru, kuning, lalu berulang dari hijau. Huruf putih. */
 var HCOL=["#00A65A","#DD4B39","#00C0EF","#F39C12"],HCK={kk:0,mg:1,dm:2,bl:3,pg:4,apv:5,tk:6,gaji:7};
 function hcSt(k){return "--hb:"+HCOL[(HCK[k]||0)%4]+";--hf:#FFFFFF"}
