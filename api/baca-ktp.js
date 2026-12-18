@@ -7,6 +7,16 @@ const SUPABASE_KEY = "sb_publishable_XaXeoIxoBGts7Gzjq_OA0Q_ap64Lzs3";
 const PERINTAH = "Baca foto KTP Indonesia ini. Jawab HANYA dengan satu objek JSON tanpa teks lain, dengan kunci: nama, nik (16 angka), tempat_lahir, tanggal_lahir (format YYYY-MM-DD), jenis_kelamin (Laki-laki atau Perempuan), alamat (jalan atau dusun saja, tanpa RT/RW), rt (angka), rw (angka), kecamatan, kelurahan_desa, kabupaten (tulis lengkap, misalnya Kabupaten Bogor atau Kota Bandung), agama (Islam, Kristen, Katolik, Hindu, Buddha, atau Konghucu), status_perkawinan (Belum kawin, Kawin, Cerai hidup, atau Cerai mati), pekerjaan, kewarganegaraan (WNI atau WNA). Jika sebuah isian tidak terbaca atau gambar bukan KTP, isi string kosong. Jangan menebak.";
 
 module.exports = async (req, res) => {
+  // Izinkan dipanggil dari alamat aplikasi lain (GitHub Pages / domain sendiri). Tetap wajib login.
+  const asal = req.headers.origin || "";
+  if (/^https:\/\/(ksp\.hulusatria36\.co\.id|ediyulianto511-crypto\.github\.io|[a-z0-9-]+\.vercel\.app)$/.test(asal)) {
+    res.setHeader("Access-Control-Allow-Origin", asal);
+    res.setHeader("Vary", "Origin");
+    res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+    res.setHeader("Access-Control-Max-Age", "86400");
+  }
+  if (req.method === "OPTIONS") return res.status(204).end();
   if (req.method !== "POST") return res.status(405).json({ ok: false, error: "Metode tidak didukung" });
   const bersih = (v) => String(v || "").trim().replace(/^["']|["']$/g, "");
   const key = bersih(process.env.ANTHROPIC_API_KEY), gkey = bersih(process.env.GEMINI_API_KEY), vkey = bersih(process.env.GOOGLE_VISION_KEY);
