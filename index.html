@@ -62,6 +62,7 @@ label{display:block;font-size:13px;font-weight:600;color:var(--mut);margin:14px 
 .lnk{border:0;background:none;color:var(--ink);font-weight:600;font-size:14px;padding:4px 0;cursor:pointer;text-decoration:underline}
 .code{letter-spacing:.5em;text-align:center;font-size:22px}
 .ok{color:var(--ink);font-size:14px;margin-top:12px;min-height:20px}
+.nikinfo{margin-top:12px;border:1px solid #9CC0E6;border-left:5px solid #2F6DB5;background:#EEF5FD;color:#1F3B5C;border-radius:12px;padding:10px 14px;font-size:14px}.nikinfo p{margin:4px 0}
 .shield{padding:0 24px 22px;font-size:13px;color:var(--mut);text-align:center}
 .btn:disabled{opacity:.5;cursor:not-allowed}
 .sub{display:flex;flex-direction:column;gap:2px;margin:2px 0 8px 22px;border-left:1px solid rgba(247,243,238,.3);padding-left:8px}
@@ -1994,6 +1995,14 @@ function pdfBukuAng0(no,img){var a=MEM.filter(function(d){return d.no==no})[0]||
       var f=new File([b],fn,{type:"application/pdf"});if(navigator.canShare&&navigator.canShare({files:[f]}))return navigator.share({files:[f],title:fn}).catch(function(){});
       var x=document.createElement("a");x.href=URL.createObjectURL(b);x.download=fn;document.body.appendChild(x);x.click();setTimeout(function(){URL.revokeObjectURL(x.href);x.remove()},3000);
       if(typeof berhasil=="function")berhasil("PDF tersimpan",fn+" ada di folder Unduhan, siap dikirim lewat WA.")},function(e){o.remove();throw e})}).catch(function(){alert("PDF gagal dibuat. Periksa internet lalu coba lagi.")})}
+/* NIK sudah terdaftar (user 18 Des 2026): bukan penolakan, hanya pemberitahuan bahwa anggota sudah terdaftar
+   di kantor tempat pertama kali didaftarkan, lalu silakan langsung lakukan realisasi pinjaman. Data tidak dibuat dobel. */
+function nikAda(nik){if(angEdit||!/^[0-9]{16}$/.test(nik||""))return null;return MEM.filter(function(y){return y.nik==nik})[0]||null}
+function nikInfo(x){var o=$("#fmsg");if(!o)return;var R=riwBuruk(x.no),dt=x.dt?tgl(new Date(x.dt).toISOString().slice(0,10)):"";
+  o.className="nikinfo";o.innerHTML='<b>Anggota sudah terdaftar</b><p><b>'+ex(x.nama)+"</b> ("+ex(x.no)+") sudah terdaftar di <b>"+ex(memCab(x)||"-")+"</b>"+(dt?" sejak "+dt:"")+". Tidak perlu didaftarkan lagi.</p><p>Silakan langsung lakukan <b>realisasi pinjaman</b> untuk anggota ini.</p>"+
+    (R.length?'<p style="color:#A12B3C">Perhatian: anggota ini punya riwayat pinjaman buruk.</p>':"")+
+    '<div class="acts" style="margin:8px 0 0">'+(boleh("pin3")?'<button class="pbtn" type="button" onclick="go(\'pin3\')">Realisasi pinjaman</button>':"")+'<button class="lnk" type="button" onclick="angQ=\''+ex(x.no)+'\';angTab=\'daftar\';page()">Lihat di Daftar anggota</button></div>';
+  o.scrollIntoView({behavior:"smooth",block:"center"})}
 function angSegar(){var w=$("#anglist");if(w){w.innerHTML=listHTML();bindAng2()}var s=document.querySelector("#view .sub");if(s&&(cur=="ang1"||cur=="ang2"))s.textContent=memV().length+" anggota terdaftar"}
 function angRpLebar(){var w=$("#angw");if(!w)return;document.querySelectorAll("#angw .angrp").forEach(function(e){e.style.width=Math.max(240,w.clientWidth-28)+"px"})}
 // Rekening pencairan: isi otomatis dari data anggota (hijau = terisi otomatis, masih bisa diubah).
@@ -2089,9 +2098,11 @@ function bindForm(kar){
     if(!d.rk)delete d.rk;d.hp=hpNorm(d.hp);d.no=nomorKar();d.dt=Date.now();d.aktif=true;d.user=d.hp;d.foto=1;var btn=f.querySelector('[type=submit]');btn.disabled=true;o.className="mutp";o.textContent="Membuat akun login...";
     buatAkun(d.hp,$("#fpass").value,d.nama,d.jab,d.no).then(function(){btn.disabled=false;simpanFoto(d.no,ktpFile);KAR.push(d);var ma=karAng(d,ktpFile);saveSoon();flash="Karyawan "+d.nama+" ("+d.jab+") tersimpan"+(ma?" dan otomatis terdaftar sebagai anggota "+ma.no+" ("+memCab(ma)+")":"")+". Username login: "+d.user+". Sampaikan kata sandinya langsung ke yang bersangkutan.";berhasil("Karyawan berhasil disimpan",flash);page();var o2=$("#fmsg");if(o2){o2.className="ok";o2.textContent=flash;flash=""}},function(e){btn.disabled=false;o.className="err";o.textContent="Akun login gagal dibuat: "+sbErr(e)})
   };
+  var fk=$("#fk");if(!kar&&fk)fk.addEventListener("input",function(){var x=nikAda(this.value.trim()),o=$("#fmsg");if(x)nikInfo(x);else if(o&&o.classList.contains("nikinfo")){o.className="ok";o.innerHTML=""}});
   var fmc=$("#fmc");if(!kar&&fmc)fmc.onchange=function(){if(!angEdit&&$("#fno"))$("#fno").value=nomor(this.value)};
   f.onsubmit=function(e){e.preventDefault();if(kar){KS();return}
     var d={nama:$("#fn").value.trim(),hp:$("#fh").value.replace(/[\s-]/g,""),nik:$("#fk").value.trim(),tl:$("#ft").value.trim(),tg:$("#fg").value,jk:$("#fj").value,al:$("#fa").value.trim(),rt:$("#frt").value.trim(),rw:$("#frw").value.trim(),kb:$("#fkb").value,kc:$("#fkc").value,kl:$("#fkl").value,ag:$("#fag").value,st:$("#fst").value,pk:$("#fpk").value.trim(),wn:$("#fwn").value,cab:$("#fmc")?$("#fmc").value:cabDef()},m="",o=$("#fmsg"),rkb=$("#frb")?$("#frb").value.trim():"",rkn=$("#frn")?$("#frn").value.trim():"",rka=$("#fra")?$("#fra").value.trim():"";if(rkb||rkn)d.rk={b:rkb,n:rkn,a:rka||d.nama};if(d.rk&&!(rkb&&rkn))m="Rekening pencairan: isi bank dan nomor rekening, atau kosongkan keduanya.";
+    var xs=nikAda(d.nik);if(xs){nikInfo(xs);return}
     if(!d.nama)m="Isi nama sesuai KTP.";
     else if(!/^(\+62|0)[0-9]{8,13}$/.test(d.hp))m="Nomor HP tidak valid. Contoh: 0812xxxxxxxx.";
     else if(!/^[0-9]{16}$/.test(d.nik))m="NIK harus 16 angka.";
