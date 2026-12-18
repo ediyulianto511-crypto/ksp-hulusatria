@@ -442,7 +442,7 @@ window.KSP_CONFIG = {
     <div class="sbrand2"><span class="mono">HS</span><span class="bt"><b>HULUSATRIA</b><span>GROUP</span></span></div>
     <div class="unit">KSP Hulusatria Madani<small id="who" style="display:block;opacity:.85;font-size:12.5px;margin-top:2px"></small></div>
     <nav class="menu" id="nav" aria-label="Menu utama"></nav>
-    <div class="safe">Data Anda aman, terproteksi SSL<button id="out">Keluar</button></div>
+    <div class="safe">Data Anda aman, terproteksi SSL<button id="tema" type="button">Tema (pilihan warna tampilan)</button><button id="out">Keluar</button></div>
   </aside>
   <div id="scrim"></div>
   <main>
@@ -453,7 +453,7 @@ window.KSP_CONFIG = {
 </div>
 
 <script>
-var I={apv:"M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-5",kar:"M4 5h16v14H4zM9 11a2 2 0 100-4 2 2 0 000 4zM6 16c0-2 1.5-3 3-3s3 1 3 3M14 9h4M14 13h4",dash:"M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",ang:"M12 12a4 4 0 100-8 4 4 0 000 8zM4 20c0-4 4-6 8-6s8 2 8 6",sim:"M4 7h16v12H4zM4 11h16",pin:"M6 4h12v16H6zM9 9h6M9 13h6",tag:"M3 6h18v12H3zM3 10h18",kel:"M12 3a9 9 0 100 18 9 9 0 000-18zM12 8v8M9 12h6",lap:"M5 20V10M12 20V4M19 20v-7",set:"M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4",pmt:"M5 4h14v16H5zM9 9l6 6M15 9l-6 6"};
+var I={apv:"M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-5",kar:"M4 5h16v14H4zM9 11a2 2 0 100-4 2 2 0 000 4zM6 16c0-2 1.5-3 3-3s3 1 3 3M14 9h4M14 13h4",dash:"M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",ang:"M12 12a4 4 0 100-8 4 4 0 000 8zM4 20c0-4 4-6 8-6s8 2 8 6",sim:"M4 7h16v12H4zM4 11h16",pin:"M6 4h12v16H6zM9 9h6M9 13h6",tag:"M3 6h18v12H3zM3 10h18",kel:"M12 3a9 9 0 100 18 9 9 0 000-18zM12 8v8M9 12h6",lap:"M5 20V10M12 20V4M19 20v-7",set:"M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4",pmt:"M5 4h14v16H5zM9 9l6 6M15 9l-6 6"};I.set2=I.set;
 var M=[["MENU UTAMA"],["dash","Dashboard"],
 ["ang","Anggota",0,[["ang1","Input anggota baru"],["ang2","Rincian anggota (cek & cetak)"]]],
 ["sim","Simpanan",0,[["sim1","Transaksi simpanan"],["sim3","Riwayat simpanan"]]],
@@ -461,11 +461,12 @@ var M=[["MENU UTAMA"],["dash","Dashboard"],
 ["tag","Tagihan",0,[["tag1","Daftar tagihan"],["tag2","Cek & cetak daftar tagihan"]]],
 ["kel","Pengeluaran (BU)",0,[["kel1","Tambah transaksi"],["kel2","Cek & cetak pengeluaran (BU)"]]],
 ["lap","Laporan",0,[["lap1","Laporan kas HS"],["lap2","Laporan neraca"],["lap3","Jurnal umum"],["lap4","Laporan hasil kerja"],["lap5","Penghasilan karyawan (gaji)"],["lap6","Perbandingan cabang"]]],
-["apv","Persetujuan"],
-["kar","Data karyawan",0,[["kar1","Input karyawan baru"],["kar3","Mutasi karyawan"],["kar2","Hak akses"]]],
 ["PENGATURAN"],
+["kar","Data karyawan",0,[["kar1","Input karyawan baru"],["kar3","Mutasi karyawan"],["kar2","Hak akses"],["set4","Kantor cabang"],["set5","Riwayat perubahan data"]]],
 ["pmt","Data pemutihan",0,[["pmt1","Input angsuran pemutihan"],["pmt2","Rincian anggota pemutihan"]]],
-["set","Pengaturan",0,[["set2","Regulasi Pendapatan & Bunga"],["set4","Kantor cabang"],["set3","Tema (pilihan warna tampilan)"],["set5","Riwayat perubahan data"]]]];
+["set2","Regulasi kerja"],
+/* Tidak tampil di menu samping: Persetujuan dibuka dari pengingat di Dashboard, Tema dari tombol di bawah menu. */
+["apv","Persetujuan",0,null,1],["set3","Tema (pilihan warna tampilan)",0,null,1]];
 /* Cabang utama Karyawan HS (Kopkar) (Kopkar): selalu paling atas, khusus anggota yang juga karyawan. */
 var KOPKAR="Karyawan HS (Kopkar)",KOPKAR_I={kode:"KP",al:"Desa Medayu RT.01 RW.02, Kec. Wanadadi, Kab. Banjarnegara",jam:"Senin–Sabtu 08.00–19.00",hp:"",kep:""};
 var KAR=[],BU=[],MUT=[],CAB0=[KOPKAR,"Cabang 1","Cabang 2","Cabang 3","Cabang 4","Cabang 5"],CAB=CAB0.slice(),CABI={"Karyawan HS (Kopkar)":JSON.parse(JSON.stringify(KOPKAR_I)),"Cabang 1":{pusat:1,al:"Desa Medayu RT.01 RW.02, Kec. Wanadadi, Kab. Banjarnegara",jam:"Senin–Sabtu 08.00–19.00",hp:"",kep:""}};
@@ -538,8 +539,8 @@ function bindHak(){flash="";var hj=$("#hj");if(!hj)return;hj.onchange=function()
   var rs=$("#hreset");if(rs)rs.onclick=function(){delete HAK[hakJab];flash="Hak akses "+hakJab+" dikembalikan ke bawaan.";berhasil("Hak akses dikembalikan",flash);page()}}
 function navLbl(t){var m=/^(.*\S)\s+\(([^)]+\s[^)]+)\)$/.exec(t);return m?'<span class="nl">'+esc(m[1])+'<small>'+esc(m[2])+'</small></span>':esc(t)}
 function nav(){gCabUI();
-  $("#nav").innerHTML=M.map(function(m,ix){
-    if(m.length==1){var nx=M.slice(ix+1),hasAny=false;for(var q=0;q<nx.length&&nx[q].length>1;q++){if(nx[q][3]?nx[q][3].some(function(c){return boleh(c[0])}):boleh(nx[q][0]))hasAny=true}return hasAny?"<small>"+m[0]+"</small>":""}
+  $("#nav").innerHTML=M.map(function(m,ix){if(m[4])return "";
+    if(m.length==1){var nx=M.slice(ix+1),hasAny=false;for(var q=0;q<nx.length&&nx[q].length>1;q++){if(nx[q][4])continue;if(nx[q][3]?nx[q][3].some(function(c){return boleh(c[0])}):boleh(nx[q][0]))hasAny=true}return hasAny?"<small>"+m[0]+"</small>":""}
     if(m[3]){m=m.slice();m[3]=m[3].filter(function(c){return boleh(c[0])});if(!m[3].length)return ""}
     if(m.length==1)return "<small>"+m[0]+"</small>";
     var bv=m[0]=="tag"?tagCount():m[0]=="apv"?apvCount():m[0]=="pin"&&boleh("pin3")?ajuSiap().length+ajuTunggu().filter(function(x){return x.t=="pin"}).length:m[2],sub=m[3],bd=bv?'<span class="badge">'+bv+"</span>":"";
@@ -2683,7 +2684,7 @@ function lapHK(){var bln=hkBln||today().slice(0,7),D=hkData(bln),T={baru:0,kelua
   '<p class="mutp">Setoran angsuran sudah termasuk denda. Anggota baru, keluar, top up, realisasi pinjaman, dan setoran angsuran dihitung dari tanggal 1 sampai akhir '+nm+', lalu kembali nol setiap awal bulan. Anggota aktif, kualitas pinjaman (jumlah pinjaman per Kol 1–5), NPL, dan Aset kredit · Outstanding adalah posisi berjalan. NPL = sisa pinjaman Kol 3–5 × 100 ÷ Aset kredit · Outstanding (aturan OJK).</p></div>'}
 function bindHK(){var b=$("#hkb");if(b)b.onchange=function(){hkBln=this.value;page()}}
 var prevCur="dash";
-function go(id){if(id!=cur&&cur!="set3")prevCur=cur;if(!boleh(id)){berhasil("Akses ditutup","Jabatan "+ROLE+" tidak punya hak akses ke menu ini.");id="dash"}cur=id;var p=id.replace(/[0-9]+$/,"");open={};if(p!=id)open[p]=true;nav();page();closeM();window.scrollTo(0,0);
+function go(id){if(id!=cur&&cur!="set3")prevCur=cur;if(!boleh(id)){berhasil("Akses ditutup","Jabatan "+ROLE+" tidak punya hak akses ke menu ini.");id="dash"}cur=id;var p=id.replace(/[0-9]+$/,"");M.forEach(function(m){if(m[3]&&m[3].some(function(c){return c[0]==id}))p=m[0]});open={};if(p!=id)open[p]=true;nav();page();closeM();window.scrollTo(0,0);
   // Pindah panel: simpan dulu, lalu tarik data terbaru dari server (perubahan dari HP/PC lain).
   setTimeout(function(){segarkan(1)},200)}
 function openM(){$("#side").classList.add("open");$("#scrim").classList.add("open")}
@@ -2767,6 +2768,7 @@ $("#oform").onsubmit=function(e){
     return SB.rpc("claim_owner",{p_hp:hp,p_nama:nm}).then(sbCek)}).then(function(){o.textContent="";return masukApp()})
   .catch(function(e){o.textContent=sbErr(e)}).then(function(){b.disabled=false});
 };
+$("#tema").onclick=function(){go("set3")};
 $("#out").onclick=function(){if(dirty||saving){if(!confirm("Masih ada data yang sedang disimpan. Tetap keluar?"))return}SB.auth.signOut().then(function(){location.reload()},function(){location.reload()})};
 var fails=0,lockUntil=0,timer;
 function lock(){lockUntil=Date.now()+30000;$("#lform").querySelector(".btn").disabled=true;tick();timer=setInterval(tick,500)}
