@@ -6,7 +6,18 @@ const SUPABASE_URL = "https://tmepqhwuplutbnzlyihp.supabase.co";
 const SUPABASE_KEY = "sb_publishable_XaXeoIxoBGts7Gzjq_OA0Q_ap64Lzs3";
 const PERINTAH = "Baca foto KTP Indonesia ini. Jawab HANYA dengan satu objek JSON tanpa teks lain, dengan kunci: nama, nik (16 angka), tempat_lahir, tanggal_lahir (format YYYY-MM-DD), jenis_kelamin (Laki-laki atau Perempuan), alamat (jalan atau dusun saja, tanpa RT/RW), rt (angka), rw (angka), kecamatan, kelurahan_desa, kabupaten (tulis lengkap, misalnya Kabupaten Bogor atau Kota Bandung), agama (Islam, Kristen, Katolik, Hindu, Buddha, atau Konghucu), status_perkawinan (Belum kawin, Kawin, Cerai hidup, atau Cerai mati), pekerjaan, kewarganegaraan (WNI atau WNA). Jika sebuah isian tidak terbaca atau gambar bukan KTP, isi string kosong. Jangan menebak.";
 
+// Setiap panggilan ke layanan luar diberi batas waktu, supaya fungsi selalu menjawab (JSON)
+// sebelum batas 60 detik Vercel. Kalau Vercel yang memutus, aplikasi hanya melihat "gagal" tanpa alasan.
+const batas = (ms) => AbortSignal.timeout(Math.max(1000, ms));
+
 module.exports = async (req, res) => {
+  try { return await utama(req, res); } catch (e) {
+    return res.status(502).json({ ok: false, error: "Pembaca KTP error: " + String((e && e.message) || e).slice(0, 120) });
+  }
+};
+
+async function utama(req, res) {
+  const akhir = Date.now() + 50000;
   // Izinkan dipanggil dari alamat aplikasi lain (GitHub Pages / domain sendiri). Tetap wajib login.
   const asal = req.headers.origin || "";
   if (/^https:\/\/(ksp\.hulusatria36\.co\.id|ediyulianto511-crypto\.github\.io|[a-z0-9-]+\.vercel\.app)$/.test(asal)) {
@@ -24,7 +35,8 @@ module.exports = async (req, res) => {
 
   // Hanya pengguna yang sudah login di aplikasi yang boleh memakai.
   const auth = req.headers.authorization || "";
-  const cek = await fetch(SUPABASE_URL + "/auth/v1/user", { headers: { apikey: SUPABASE_KEY, Authorization: auth } });
+  const cek = await fetch(SUPABASE_URL + "/auth/v1/user", { headers: { apikey: SUPABASE_KEY, Authorization: auth }, signal: batas(8000) }).catch(() => null);
+  if (!cek) return res.status(502).json({ ok: false, error: "Server login lambat, coba lagi" });
   if (!cek.ok) return res.status(401).json({ ok: false, error: "Sesi login tidak valid, silakan login ulang" });
 
   let b = req.body || {};
@@ -33,17 +45,17 @@ module.exports = async (req, res) => {
 
   const mime = /^image\/(jpeg|png|webp|heic|heif)$/.test(b.mime) ? b.mime : "image/jpeg";
   if (vkey && !/hei[cf]/.test(mime)) {
-    const v = await vision(vkey, String(b.image));
+    const v = await vision(vkey, String(b.image), akhir);
     if (v.data) return res.status(200).json({ ok: true, data: v.data });
     if (!key && !gkey) return res.status(v.status || 502).json({ ok: false, error: v.error });
   }
   if (!key || /hei[cf]/.test(mime)) {
     if (!gkey) return res.status(400).json({ ok: false, error: "Foto HEIC belum bisa dibaca, simpan ulang sebagai JPG" });
-    return gemini(gkey, String(b.image), mime, res);
+    return gemini(gkey, String(b.image), mime, res, akhir);
   }
   try {
     const r = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
+      method: "POST", signal: batas(Math.min(25000, akhir - Date.now() - 20000)),
       headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
       body: JSON.stringify({
         model: process.env.KTP_MODEL || "claude-haiku-4-5",
@@ -56,17 +68,17 @@ module.exports = async (req, res) => {
     });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) {
-      if (gkey) return gemini(gkey, String(b.image), mime, res); // Claude gagal: pakai Gemini sebagai cadangan
+      if (gkey) return gemini(gkey, String(b.image), mime, res, akhir); // Claude gagal: pakai Gemini sebagai cadangan
       const m = (j.error && j.error.message) || ("HTTP " + r.status);
       const saldo = /credit|balance|billing/i.test(m);
       return res.status(502).json({ ok: false, error: saldo ? "Saldo layanan pembaca KTP habis, isi ulang di console.anthropic.com" : r.status == 401 ? "Kunci ANTHROPIC_API_KEY salah" : "Layanan pembaca KTP menolak: " + m });
     }
     return kirimData(res, (j.content || []).map((c) => c.text || "").join(""));
   } catch (e) {
-    if (gkey) return gemini(gkey, String(b.image), mime, res);
+    if (gkey) return gemini(gkey, String(b.image), mime, res, akhir);
     return res.status(502).json({ ok: false, error: "Tidak bisa menghubungi layanan pembaca KTP" });
   }
-};
+}
 
 function ambilJson(teks) {
   const a = teks.indexOf("{"), z = teks.lastIndexOf("}");
@@ -79,18 +91,18 @@ function kirimData(res, teks) {
   return res.status(200).json({ ok: true, data });
 }
 
-async function gemini(gkey, image, mime, res) {
+async function gemini(gkey, image, mime, res, akhir) {
   // Coba beberapa model berurutan. Tiap model punya kuota gratis sendiri di Google, jadi kalau satu
   // penuh (429), sibuk (503) atau sudah dipensiunkan (404), langsung pindah ke model berikutnya.
   const daftar = [...new Set([process.env.KTP_GEMINI_MODEL, "gemini-2.5-flash", "gemini-flash-latest", "gemini-2.5-flash-lite", "gemini-flash-lite-latest", "gemini-2.0-flash"].filter(Boolean))];
   let pesan = "", kuota = false, sibuk = false, tidakTerbaca = false;
-  const mulai = Date.now();
+  akhir = akhir || Date.now() + 50000;
   for (const model of daftar) {
-    if (Date.now() - mulai > 45000) break; // jaga supaya tidak melewati batas waktu Vercel (60 detik)
+    if (akhir - Date.now() < 4000) { sibuk = true; break; } // jaga supaya tidak melewati batas waktu Vercel (60 detik)
     try {
       // Matikan mode "berpikir" supaya jawaban cepat; kalau model menolak opsi itu, ulangi tanpa opsi.
       const kirim = (cepat) => fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent", {
-        method: "POST",
+        method: "POST", signal: batas(Math.min(20000, akhir - Date.now())),
         headers: { "x-goog-api-key": gkey, "content-type": "application/json" },
         body: JSON.stringify({
           contents: [{ role: "user", parts: [{ inline_data: { mime_type: mime, data: image } }, { text: PERINTAH }] }],
@@ -103,7 +115,7 @@ async function gemini(gkey, image, mime, res) {
         r = await kirim(false);
         j = await r.json().catch(() => ({}));
       }
-      if (r.status == 503 || r.status == 500) {
+      if ((r.status == 503 || r.status == 500) && akhir - Date.now() > 8000) {
         // Server Google sedang penuh: tunggu sebentar lalu coba sekali lagi di model yang sama.
         await new Promise((ok) => setTimeout(ok, 1500));
         r = await kirim(true);
@@ -131,11 +143,11 @@ async function gemini(gkey, image, mime, res) {
 }
 
 // ---------- Google Cloud Vision: baca teks lalu urai isian KTP ----------
-async function vision(vkey, image) {
+async function vision(vkey, image, akhir) {
   let j = {}, r;
   try {
     r = await fetch("https://vision.googleapis.com/v1/images:annotate?key=" + encodeURIComponent(vkey), {
-      method: "POST",
+      method: "POST", signal: batas(Math.min(15000, (akhir || Date.now() + 50000) - Date.now() - 25000)),
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ requests: [{ image: { content: image }, features: [{ type: "DOCUMENT_TEXT_DETECTION" }], imageContext: { languageHints: ["id"] } }] })
     });
