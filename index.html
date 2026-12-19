@@ -607,13 +607,17 @@ function setPalette(v){pal=v;var r=document.documentElement;if(v)r.setAttribute(
 function kodeCab(c){c=cabNorm(c);if(c==KOPKAR)return "KP";var d=CABI[c]||{},m=/^Cabang\s+(\d+)$/i.exec(c),i=CAB.indexOf(c);return String(d.kode||(m?+m[1]:(i<0?0:i)+1)).padStart(2,"0")}
 function nomor(c){if(c==null){var e=document.getElementById("fmc");c=e&&e.value||myCab()||cabDef()}var k="AG-"+kodeCab(c)+"-",n=0;
   MEM.forEach(function(m){if(String(m.no).indexOf(k)==0){var x=parseInt(String(m.no).slice(k.length),10)||0;if(x>n)n=x}});return k+String(n+1).padStart(5,"0")}
-var WIL={"Kabupaten Contoh A":{"Kecamatan Contoh 1":["Desa Contoh X","Desa Contoh Y"],"Kecamatan Contoh 2":["Desa Contoh Z"]},"Kabupaten Contoh B":{"Kecamatan Contoh 3":["Desa Contoh W"]}};
+var WIL0={"Kabupaten Contoh A":{"Kecamatan Contoh 1":["Desa Contoh X","Desa Contoh Y"],"Kecamatan Contoh 2":["Desa Contoh Z"]},"Kabupaten Contoh B":{"Kecamatan Contoh 3":["Desa Contoh W"]}};
+var WIL={"Kabupaten Banjarnegara":{"Kecamatan Wanadadi":["Desa Medayu"]}};
+// Wilayah diketik bebas (ada saran dari data yang pernah dipakai); contoh lama dibuang.
+function wilBersih(w){var o={};Object.keys(w||{}).forEach(function(k){if(/Contoh/.test(k))return;o[k]=w[k]});if(!o["Kabupaten Banjarnegara"])o["Kabupaten Banjarnegara"]={"Kecamatan Wanadadi":["Desa Medayu"]};return o}
+function wilTambah(kb,kc,kl){kb=String(kb||"").trim();kc=String(kc||"").trim();kl=String(kl||"").trim();if(!kb||!kc||!kl)return;WIL[kb]=WIL[kb]||{};WIL[kb][kc]=WIL[kb][kc]||[];if(WIL[kb][kc].indexOf(kl)<0)WIL[kb][kc].push(kl)}
 function SEL(id,opts,ph){return '<select id="'+id+'">'+(ph?'<option value="">'+ph+"</option>":"")+opts.map(function(o){return "<option>"+o+"</option>"}).join("")+"</select>"}
-function fill(id,list,ph){var e=$("#"+id);e.innerHTML='<option value="">'+ph+"</option>"+list.map(function(x){return "<option>"+x+"</option>"}).join("");e.disabled=!list.length}
+function fill(id,list,ph){var e=$("#"+id);if(!e)return;if(e.tagName=="INPUT"){var dl=$("#"+id+"-l");if(dl)dl.innerHTML=(list||[]).map(function(x){return '<option value="'+String(x).replace(/"/g,"&quot;")+'">'}).join("");e.placeholder=ph.replace(/^Pilih/,"Ketik atau pilih");e.disabled=false;return}e.innerHTML='<option value="">'+ph+"</option>"+list.map(function(x){return "<option>"+x+"</option>"}).join("");e.disabled=!list.length}
 function initWil(){
   fill("fkb",Object.keys(WIL),"Pilih kabupaten");fill("fkc",[],"Pilih kabupaten dulu");fill("fkl",[],"Pilih kecamatan dulu");
-  $("#fkb").onchange=function(){var k=this.value;fill("fkc",k?Object.keys(WIL[k]):[],k?"Pilih kecamatan":"Pilih kabupaten dulu");fill("fkl",[],"Pilih kecamatan dulu")};
-  $("#fkc").onchange=function(){var k=$("#fkb").value,c=this.value;fill("fkl",c?WIL[k][c]:[],c?"Pilih kelurahan / desa":"Pilih kecamatan dulu")};
+  $("#fkb").onchange=function(){var k=this.value.trim();["fkc","fkl"].forEach(function(i){var e=$("#"+i);if(e&&e.tagName=="INPUT")e.value=""});fill("fkc",k&&WIL[k]?Object.keys(WIL[k]):[],"Pilih kecamatan");fill("fkl",[],"Pilih kelurahan / desa")};
+  $("#fkc").onchange=function(){var k=$("#fkb").value.trim(),c=this.value.trim();var dl=$("#fkl");if(dl&&dl.tagName=="INPUT")dl.value="";fill("fkl",c&&WIL[k]&&WIL[k][c]?WIL[k][c]:[],"Pilih kelurahan / desa")};
 }
 var KTPQ="Baca foto KTP Indonesia ini. Jawab HANYA dengan satu objek JSON tanpa teks lain, dengan kunci: nama, nik (16 angka), tempat_lahir, tanggal_lahir (format YYYY-MM-DD), jenis_kelamin (Laki-laki atau Perempuan), alamat (jalan atau dusun saja, tanpa RT/RW), rt (angka), rw (angka), kecamatan, kelurahan_desa, kabupaten (tulis lengkap, misalnya Kabupaten Bogor atau Kota Bandung), agama (Islam, Kristen, Katolik, Hindu, Buddha, atau Konghucu), status_perkawinan (Belum kawin, Kawin, Cerai hidup, atau Cerai mati), pekerjaan, kewarganegaraan (WNI atau WNA). Jika sebuah isian tidak terbaca atau gambar bukan KTP, isi string kosong. Jangan menebak.";
 function setCI(id,v){var e=$("#"+id),t=String(v||"").trim().toLowerCase();for(var i=0;i<e.options.length;i++)if(e.options[i].text.toLowerCase()==t){e.selectedIndex=i;return}}
@@ -630,6 +634,7 @@ function isiKtp(r){
   else{if(dg("rt"))$("#frt").value=dg("rt").slice(0,3);
   if(dg("rw"))$("#frw").value=dg("rw").slice(0,3)}
   var kb=g("kabupaten"),kc=g("kecamatan"),kl=g("kelurahan_desa");
+  if(kb&&!(kc&&kl))$("#fkb").value=kb;if(kc&&!kl)$("#fkc").value=kc;
   if(kb&&kc&&kl){
     WIL[kb]=WIL[kb]||{};WIL[kb][kc]=WIL[kb][kc]||[];if(WIL[kb][kc].indexOf(kl)<0)WIL[kb][kc].push(kl);
     fill("fkb",Object.keys(WIL),"Pilih kabupaten");$("#fkb").value=kb;
@@ -655,9 +660,9 @@ function formHTML(){
   F("fa","Alamat sesuai KTP",'<input id="fa" type="text" placeholder="Alamat sesuai KTP" autocomplete="off">')+
   F("frt","RT",'<input id="frt" type="text" inputmode="numeric" maxlength="3" placeholder="000" autocomplete="off">')+
   F("frw","RW",'<input id="frw" type="text" inputmode="numeric" maxlength="3" placeholder="000" autocomplete="off">')+
-  F("fkb","Kabupaten",'<select id="fkb"></select>')+
-  F("fkc","Kecamatan",'<select id="fkc"></select>')+
-  F("fkl","Kelurahan / Desa",'<select id="fkl"></select>')+
+  F("fkb","Kabupaten",'<input id="fkb" type="text" list="fkb-l" autocomplete="off"><datalist id="fkb-l"></datalist>')+
+  F("fkc","Kecamatan",'<input id="fkc" type="text" list="fkc-l" autocomplete="off"><datalist id="fkc-l"></datalist>')+
+  F("fkl","Kelurahan / Desa",'<input id="fkl" type="text" list="fkl-l" autocomplete="off"><datalist id="fkl-l"></datalist>')+
   F("fag","Agama",SEL("fag",["Islam","Kristen","Katolik","Hindu","Buddha","Konghucu"],"Pilih"))+
   F("fst","Status perkawinan",SEL("fst",["Belum kawin","Kawin","Cerai hidup","Cerai mati"],"Pilih"))+
   F("fpk","Pekerjaan",'<input id="fpk" type="text" placeholder="Pekerjaan sesuai KTP" autocomplete="off">')+
@@ -2159,7 +2164,7 @@ function bindForm(kar){
   $("#ktp2").onchange=fl.onchange;
   bindWebcamKtp(fl.onchange);
   var KS=function(){
-    var d={nama:$("#fn").value.trim(),hp:$("#fh").value.replace(/[\s-]/g,""),nik:$("#fk").value.trim(),tl:$("#ft").value.trim(),tg:$("#fg").value,jk:$("#fj").value,al:$("#fa").value.trim(),rt:"",rw:"",kb:$("#fkb").value,kc:$("#fkc").value,kl:$("#fkl").value,ag:$("#fag").value,st:$("#fst").value,pk:$("#fpk").value.trim(),wn:$("#fwn").value,jab:$("#fjab").value,cab:$("#fcab")?$("#fcab").value:cabDef(),tm:today()},m="",o=$("#fmsg"),rr=$("#frr").value.split("/").map(function(x){return x.trim()});d.rt=rr[0]||"";d.rw=rr[1]||"";
+    var d={nama:$("#fn").value.trim(),hp:$("#fh").value.replace(/[\s-]/g,""),nik:$("#fk").value.trim(),tl:$("#ft").value.trim(),tg:$("#fg").value,jk:$("#fj").value,al:$("#fa").value.trim(),rt:"",rw:"",kb:$("#fkb").value.trim(),kc:$("#fkc").value.trim(),kl:$("#fkl").value.trim(),ag:$("#fag").value,st:$("#fst").value,pk:$("#fpk").value.trim(),wn:$("#fwn").value,jab:$("#fjab").value,cab:$("#fcab")?$("#fcab").value:cabDef(),tm:today()},m="",o=$("#fmsg"),rr=$("#frr").value.split("/").map(function(x){return x.trim()});d.rt=rr[0]||"";d.rw=rr[1]||"";
     var rkb=$("#krb").value.trim(),rkn=$("#krn").value.trim(),rka=$("#kra").value.trim();d.rk=rkb||rkn?{b:rkb,n:rkn,a:rka||d.nama}:null;
     if(d.rk&&!(rkb&&rkn)){o.className="err";o.textContent="Rekening penghasilan: isi bank dan nomor rekening, atau kosongkan keduanya.";return}
     if(karEd){karSimpanEdit(d,ktpFile);if(ktpFile){ktpFile=null;showOcr()}return}
@@ -2173,7 +2178,7 @@ function bindForm(kar){
     else if(!d.jk)m="Pilih jenis kelamin.";
     else if(!d.al)m="Isi alamat sesuai KTP.";
     else if(!/^[0-9]{1,3}$/.test(d.rt)||!/^[0-9]{1,3}$/.test(d.rw))m="RT dan RW diisi angka, maksimal 3 digit.";
-    else if(!d.kb||!d.kc||!d.kl)m="Pilih kabupaten, kecamatan, dan kelurahan / desa.";
+    else if(!d.kb||!d.kc||!d.kl)m="Isi kabupaten, kecamatan, dan kelurahan / desa.";
     else if(!d.ag)m="Pilih agama.";
     else if(!d.st)m="Pilih status perkawinan.";
     else if(!d.pk)m="Isi pekerjaan sesuai KTP.";
@@ -2182,13 +2187,13 @@ function bindForm(kar){
     else if(!isOwner())m="Hanya Ketua yang bisa menambah karyawan dan membuat akun login.";
     else if(($("#fpass").value||"").length<8)m="Isi password login minimal 8 karakter.";
     if(m){o.className="err";o.textContent=m;return}
-    if(!d.rk)delete d.rk;d.hp=hpNorm(d.hp);d.no=nomorKar();d.dt=Date.now();d.aktif=true;d.user=d.hp;d.foto=1;var btn=f.querySelector('[type=submit]');btn.disabled=true;o.className="mutp";o.textContent="Membuat akun login...";
+    wilTambah(d.kb,d.kc,d.kl);if(!d.rk)delete d.rk;d.hp=hpNorm(d.hp);d.no=nomorKar();d.dt=Date.now();d.aktif=true;d.user=d.hp;d.foto=1;var btn=f.querySelector('[type=submit]');btn.disabled=true;o.className="mutp";o.textContent="Membuat akun login...";
     buatAkun(d.hp,$("#fpass").value,d.nama,d.jab,d.no).then(function(){btn.disabled=false;simpanFoto(d.no,ktpFile);KAR.push(d);var ma=karAng(d,ktpFile);saveSoon();flash="Karyawan "+d.nama+" ("+d.jab+") tersimpan"+(ma?" dan otomatis terdaftar sebagai anggota "+ma.no+" ("+memCab(ma)+")":"")+". Username login: "+d.user+". Sampaikan kata sandinya langsung ke yang bersangkutan.";berhasil("Karyawan berhasil disimpan",flash);page();var o2=$("#fmsg");if(o2){o2.className="ok";o2.textContent=flash;flash=""}},function(e){btn.disabled=false;o.className="err";o.textContent="Akun login gagal dibuat: "+sbErr(e)})
   };
   var fk=$("#fk");if(!kar&&fk)fk.addEventListener("input",function(){var x=nikAda(this.value.trim()),o=$("#fmsg");if(x)nikInfo(x);else if(o&&o.classList.contains("nikinfo")){o.className="ok";o.innerHTML=""}});
   var fmc=$("#fmc");if(!kar&&fmc)fmc.onchange=function(){if(!angEdit&&$("#fno"))$("#fno").value=nomor(this.value)};
   f.onsubmit=function(e){e.preventDefault();if(kar){KS();return}
-    var d={nama:$("#fn").value.trim(),hp:$("#fh").value.replace(/[\s-]/g,""),nik:$("#fk").value.trim(),tl:$("#ft").value.trim(),tg:$("#fg").value,jk:$("#fj").value,al:$("#fa").value.trim(),rt:$("#frt").value.trim(),rw:$("#frw").value.trim(),kb:$("#fkb").value,kc:$("#fkc").value,kl:$("#fkl").value,ag:$("#fag").value,st:$("#fst").value,pk:$("#fpk").value.trim(),wn:$("#fwn").value,cab:$("#fmc")?$("#fmc").value:cabDef()},m="",o=$("#fmsg"),rkb=$("#frb")?$("#frb").value.trim():"",rkn=$("#frn")?$("#frn").value.trim():"",rka=$("#fra")?$("#fra").value.trim():"";if(rkb||rkn)d.rk={b:rkb,n:rkn,a:rka||d.nama};if(d.rk&&!(rkb&&rkn))m="Rekening pencairan: isi bank dan nomor rekening, atau kosongkan keduanya.";
+    var d={nama:$("#fn").value.trim(),hp:$("#fh").value.replace(/[\s-]/g,""),nik:$("#fk").value.trim(),tl:$("#ft").value.trim(),tg:$("#fg").value,jk:$("#fj").value,al:$("#fa").value.trim(),rt:$("#frt").value.trim(),rw:$("#frw").value.trim(),kb:$("#fkb").value.trim(),kc:$("#fkc").value.trim(),kl:$("#fkl").value.trim(),ag:$("#fag").value,st:$("#fst").value,pk:$("#fpk").value.trim(),wn:$("#fwn").value,cab:$("#fmc")?$("#fmc").value:cabDef()},m="",o=$("#fmsg"),rkb=$("#frb")?$("#frb").value.trim():"",rkn=$("#frn")?$("#frn").value.trim():"",rka=$("#fra")?$("#fra").value.trim():"";if(rkb||rkn)d.rk={b:rkb,n:rkn,a:rka||d.nama};if(d.rk&&!(rkb&&rkn))m="Rekening pencairan: isi bank dan nomor rekening, atau kosongkan keduanya.";
     var xs=nikAda(d.nik);if(xs){nikInfo(xs);return}
     if(!d.nama)m="Isi nama sesuai KTP.";
     else if(!/^(\+62|0)[0-9]{8,13}$/.test(d.hp))m="Nomor HP tidak valid. Contoh: 0812xxxxxxxx.";
@@ -2198,13 +2203,13 @@ function bindForm(kar){
     else if(!d.jk)m="Pilih jenis kelamin.";
     else if(!d.al)m="Isi alamat sesuai KTP.";
     else if(!/^[0-9]{1,3}$/.test(d.rt)||!/^[0-9]{1,3}$/.test(d.rw))m="RT dan RW diisi angka, maksimal 3 digit.";
-    else if(!d.kb||!d.kc||!d.kl)m="Pilih kabupaten, kecamatan, dan kelurahan / desa.";
+    else if(!d.kb||!d.kc||!d.kl)m="Isi kabupaten, kecamatan, dan kelurahan / desa.";
     else if(!d.ag)m="Pilih agama.";
     else if(!d.st)m="Pilih status perkawinan.";
     else if(!d.pk)m="Isi pekerjaan sesuai KTP.";
     else if(MEM.some(function(x){return x.nik==d.nik&&x.no!=angEdit}))m=(function(){var x=MEM.filter(function(y){return y.nik==d.nik&&y.no!=angEdit})[0],R=riwBuruk(x.no);return "NIK ini sudah terdaftar atas nama "+x.nama+" ("+x.no+")."+(R.length?" Perhatian: anggota ini punya riwayat pinjaman buruk, pengajuan pinjaman akan otomatis ditolak.":"")})();
     if(m){o.className="err";o.textContent=m;return}
-    if(angEdit){var a=MEM.filter(function(x){return x.no==angEdit})[0];if(a){if(!d.rk)delete a.rk;for(var k in d)a[k]=d[k];if(ktpFile){a.foto=1;simpanFoto(a.no,ktpFile);ktpFile=null;showOcr()}saveSoon();angEditSelesai();
+    wilTambah(d.kb,d.kc,d.kl);if(angEdit){var a=MEM.filter(function(x){return x.no==angEdit})[0];if(a){if(!d.rk)delete a.rk;for(var k in d)a[k]=d[k];if(ktpFile){a.foto=1;simpanFoto(a.no,ktpFile);ktpFile=null;showOcr()}saveSoon();angEditSelesai();
       o.className="ok";o.textContent="Perubahan data "+a.no+" · "+a.nama+" tersimpan.";berhasil("Data anggota diperbarui",a.no+" · "+a.nama);angTab="daftar";page()}return}
     d.no=nomor(d.cab);d.dt=Date.now();if(ktpFile){d.foto=1;simpanFoto(d.no,ktpFile);ktpFile=null;showOcr()}MEM.push(d);saveSoon();f.reset();initWil();$("#ktpinfo").textContent="";if($("#fno"))$("#fno").value=nomor();
     o.className="ok";o.textContent="Anggota "+d.no+" tersimpan. Data tersimpan dan tidak hilang saat halaman ditutup.";berhasil("Anggota berhasil disimpan",d.no+" · "+d.nama);angSegar()};
@@ -2235,7 +2240,7 @@ function applyState(o){
   if(o.TUN){TUN.length=0;o.TUN.forEach(function(x){TUN.push(x)})}
   if(o.KAR){KAR.length=0;o.KAR.forEach(function(x){KAR.push(x)})}
   if(o.AJU){AJU.length=0;o.AJU.forEach(function(x){AJU.push(x)})}
-  if(o.WIL)WIL=o.WIL;
+  if(o.WIL)WIL=wilBersih(o.WIL);
   if(o.MUT){MUT.length=0;o.MUT.forEach(function(x){MUT.push(x)})}
   if(o.CAB&&o.CAB.length)CAB=cabGabung(o.CAB);if(o.CABI&&typeof o.CABI=="object")CABI=o.CABI;if(!CABI[KOPKAR])CABI[KOPKAR]=JSON.parse(JSON.stringify(KOPKAR_I));if(o.CAB&&o.CAB.length)cabBersih();
   if(typeof o.pal=="string"){pal=o.pal;if(pal)document.documentElement.setAttribute("data-palette",pal);else document.documentElement.removeAttribute("data-palette");warnaBar()}
@@ -2525,7 +2530,7 @@ function karForm(){
   F("fwn","Kewarganegaraan",SEL("fwn",["WNI","WNA"],""))+
   F("fa","Alamat",'<input id="fa" type="text" placeholder="Alamat sesuai KTP" autocomplete="off">')+
   F("frr","RT / RW",'<input id="frr" type="text" inputmode="numeric" maxlength="9" placeholder="000 / 000" autocomplete="off">')+
-  F("fkb","Kabupaten",'<select id="fkb"></select>')+F("fkc","Kecamatan",'<select id="fkc"></select>')+F("fkl","Kelurahan / Desa",'<select id="fkl"></select>')+
+  F("fkb","Kabupaten",'<input id="fkb" type="text" list="fkb-l" autocomplete="off"><datalist id="fkb-l"></datalist>')+F("fkc","Kecamatan",'<input id="fkc" type="text" list="fkc-l" autocomplete="off"><datalist id="fkc-l"></datalist>')+F("fkl","Kelurahan / Desa",'<input id="fkl" type="text" list="fkl-l" autocomplete="off"><datalist id="fkl-l"></datalist>')+
   F("fcab","Penempatan cabang",SEL("fcab",CAB.map(ex),"").replace("<option>"+ex(cabDef())+"<","<option selected>"+ex(cabDef())+"<"))+
   F("fmk","Masa kerja",'<input id="fmk" type="text" value="0 Bulan" readonly>')+
   '</div><p class="lsec" style="margin:18px 0 4px;font-weight:700">Rekening penerimaan penghasilan</p><p class="mutp" style="margin:0 0 6px">Rekening untuk transfer gaji / penghasilan. Boleh dikosongkan.</p><div class="fg">'+
