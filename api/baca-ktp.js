@@ -94,9 +94,13 @@ function kirimData(res, teks) {
 async function gemini(gkey, image, mime, res, akhir) {
   // Coba beberapa model berurutan. Tiap model punya kuota gratis sendiri di Google, jadi kalau satu
   // penuh (429), sibuk (503) atau sudah dipensiunkan (404), langsung pindah ke model berikutnya.
-  const daftar = [...new Set([process.env.KTP_GEMINI_MODEL, "gemini-2.5-flash", "gemini-flash-latest", "gemini-2.5-flash-lite", "gemini-flash-lite-latest", "gemini-2.0-flash"].filter(Boolean))];
-  let pesan = "", kuota = false, sibuk = false, tidakTerbaca = false;
   akhir = akhir || Date.now() + 50000;
+  // Tanya Google model apa saja yang tersedia untuk kunci ini (nama model sering berganti),
+  // lalu gabungkan dengan daftar cadangan.
+  const ada = await modelGemini(gkey);
+  const daftar = [...new Set([process.env.KTP_GEMINI_MODEL, ...ada, "gemini-flash-latest", "gemini-2.5-flash", "gemini-flash-lite-latest", "gemini-2.5-flash-lite"].filter(Boolean))].slice(0, 6);
+  let pesan = "", kuota = false, sibuk = false, tidakTerbaca = false;
+  const catatan = [];
   for (const model of daftar) {
     if (akhir - Date.now() < 4000) { sibuk = true; break; } // jaga supaya tidak melewati batas waktu Vercel (60 detik)
     try {
@@ -132,14 +136,32 @@ async function gemini(gkey, image, mime, res, akhir) {
       if (r.status == 429) kuota = true;
       else if (r.status >= 500) sibuk = true;
       pesan = m;
+      catatan.push(model.replace(/^gemini-/, "") + " " + r.status);
     } catch (e) {
-      sibuk = true; pesan = "Tidak bisa menghubungi layanan pembaca KTP";
+      const habis = e && /Timeout|Abort/i.test(e.name || "");
+      sibuk = true; pesan = habis ? "Google terlalu lama menjawab" : "Tidak bisa menghubungi layanan pembaca KTP";
+      catatan.push(model.replace(/^gemini-/, "") + (habis ? " lambat" : " putus"));
     }
   }
   if (tidakTerbaca) return res.status(422).json({ ok: false, error: "KTP tidak terbaca, coba foto yang lebih jelas" });
   if (kuota) return res.status(502).json({ ok: false, error: "Batas gratis pembaca KTP hari ini sudah habis di semua model. Isi manual dulu, atau pasang kunci GOOGLE_VISION_KEY" });
-  if (sibuk) return res.status(502).json({ ok: false, error: "Server pembaca KTP Google sedang sibuk, coba lagi 1 menit lagi" });
-  return res.status(502).json({ ok: false, error: "Model pembaca KTP tidak tersedia: " + pesan.slice(0, 160) });
+  const rinci = catatan.length ? " [" + catatan.join(", ") + "]" : "";
+  if (sibuk) return res.status(502).json({ ok: false, error: "Server pembaca KTP Google sedang sibuk, coba lagi 1 menit lagi" + rinci });
+  return res.status(502).json({ ok: false, error: "Model pembaca KTP tidak tersedia: " + pesan.slice(0, 160) + rinci });
+}
+
+// Daftar model "flash" yang bisa dipakai kunci ini, terbaru dulu; model biasa sebelum "lite".
+async function modelGemini(gkey) {
+  try {
+    const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200", { headers: { "x-goog-api-key": gkey }, signal: batas(5000) });
+    if (!r.ok) return [];
+    const j = await r.json();
+    const nama = (j.models || []).filter((m) => (m.supportedGenerationMethods || []).includes("generateContent"))
+      .map((m) => String(m.name || "").replace(/^models\//, ""))
+      .filter((n) => /^gemini-[0-9.]+-flash(-lite)?$/.test(n));
+    const versi = (n) => parseFloat(n.split("-")[1]) || 0;
+    return nama.sort((a, b) => (/lite/.test(a) - /lite/.test(b)) || versi(b) - versi(a)).slice(0, 4);
+  } catch (e) { return []; }
 }
 
 // ---------- Google Cloud Vision: baca teks lalu urai isian KTP ----------
